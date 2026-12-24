@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>สมุดสะสม BTC</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--mute:#5d6780;--line:#d5dae6;--acc:#2f49c6;--up:#087a55;--down:#c0334d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10162a;--card:#19213a;--ink:#eef1fa;--mute:#9aa5c2;--line:#2c3658;--acc:#8fa2ff;--up:#4fd3a2;--down:#ff8396}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:16px 0 40px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+.on,.main{background:var(--acc)!important;color:var(--bg)!important}
+#price{font-size:2.6rem;font-weight:600;margin:20px 0 0}
+small{color:var(--mute)}
+section{background:var(--card);border-radius:12px;padding:16px;margin-top:16px}
+h2{font-size:1rem;margin:0 0 8px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+.up{color:var(--up)}.down{color:var(--down)}
+label{display:block;margin-top:8px;color:var(--mute);font-size:.85rem}
+.tx{border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center}
+.tx div{flex:1}.tx button{width:auto}
+img{max-width:100%;max-height:220px;display:block;margin:8px auto}
+</style>
+</head>
+<body>
+<main>
+<div class="seg"><button id="bTHB">BTC/THB</button><button id="bUSD">BTC/USD</button></div>
+<p id="price">–</p>
+<small id="status">กำลังเชื่อมต่อ…</small>
+
+<section>
+<div class="row"><span>ถืออยู่</span><b id="held"></b></div>
+<div class="row"><span>ต้นทุนคงเหลือ</span><b id="cost"></b></div>
+<div class="row"><span>ต้นทุนเฉลี่ย/BTC</span><b id="avg"></b></div>
+<div class="row"><span>มูลค่าตอนนี้</span><b id="value"></b></div>
+<div class="row"><span>กำไร/ขาดทุน (ยังไม่ขาย)</span><b id="pl"></b></div>
+<div class="row"><span>กำไร/ขาดทุน (ขายแล้ว)</span><b id="real"></b></div>
+</section>
+
+<section>
+<h2>เพิ่มรายการ</h2>
+<label>รูปสลิป (ไม่บังคับ)<input id="file" type="file" accept="image/*"></label>
+<img id="prev" hidden alt="รูปสลิป">
+<small id="ocr"></small>
+<label>ประเภท<select id="type"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
+<label>วันที่<input id="date" type="date"></label>
+<label>จำนวน BTC<input id="btc" inputmode="decimal"></label>
+<label>สกุลเงินที่จ่าย/รับ<select id="cur"><option>THB</option><option>USD</option></select></label>
+<label>ยอดเงินรวม (รวมค่าธรรมเนียม)<input id="amt" inputmode="decimal"></label>
+<label>อัตรา THB ต่อ 1 USD ณ วันทำรายการ<input id="fx" inputmode="decimal"></label>
+<p><button class="main" id="save">บันทึกรายการ</button></p>
+<small id="msg"></small>
+</section>
+
+<section>
+<h2>ประวัติ</h2>
+<div id="list"></div>
+<p><button id="exp">สำรองข้อมูล</button></p>
+<label>กู้คืนจากไฟล์สำรอง<input id="imp" type="file" accept=".json"></label>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='btc-tx';
+let cur='THB',px={},fx=0,last={},tx=[];
+try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(tx))}catch(e){$('msg').textContent='บันทึกลงเครื่องไม่ได้ กรุณาสำรองข้อมูล'}};
+const money=n=>n.toLocaleString('th-TH',{style:'currency',currency:cur,maximumFractionDigits:2});
+
+function render(){
+  const p=px[cur];
+  $('bTHB').className=cur=='THB'?'on':'';$('bUSD').className=cur=='USD'?'on':'';
+  $('price').textContent=p?money(p):'–';
+  const age=last[cur]?Math.round((Date.now()-last[cur].t)/1000):null;
+  $('status').textContent=age===null?'กำลังเชื่อมต่อ…':`${last[cur].src} · อัปเดต ${age} วินาทีที่แล้ว`+(age>90?' (ราคาอาจเก่า)':'');
+  let held=0,cost=0,real=0;
+  [...tx].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).forEach(t=>{
+    const v=t[cur];
+    if(t.type=='buy'){held+=t.btc;cost+=v}
+    else{const c=held?cost*Math.min(t.btc,held)/held:0;real+=v-c;cost-=c;held=Math.max(0,held-t.btc)}
+  });
+  if(held<1e-9){held=0;cost=0}
+  $('held').textContent=held.toFixed(8)+' BTC';
+  $('cost').textContent=money(cost);
+  $('avg').textContent=held?money(cost/held):'–';
+  $('value').textContent=p?money(held*p):'–';
+  const pl=p&&held?held*p-cost:null,el=$('pl');
+  el.textContent=pl===null?'–':`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`;
+  el.className=pl===null?'':pl>=0?'up':'down';
+  $('real').textContent=money(real);$('real').className=real<0?'down':'up';
+}
+function list(){
+  $('list').replaceChildren(...(tx.length?[...tx].reverse().map(t=>{
+    const d=document.createElement('div');d.className='tx';
+    const s=document.createElement('div');
+    s.textContent=`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.btc} BTC = ${t.amt.toLocaleString()} ${t.cur}`;
+    const b=document.createElement('button');b.textContent='ลบ';
+    let armed=false;
+    b.onclick=()=>{if(!armed){armed=true;b.textContent='ยืนยันลบ';return}tx=tx.filter(x=>x.id!==t.id);store();list();render()};
+    d.append(s,b);return d;
+  }):[Object.assign(document.createElement('small'),{textContent:'ยังไม่มีรายการ เพิ่มรายการแรกด้านบน'})]));
+}
+function setPx(c,v,src){v=+v;if(v>0){px[c]=v;last[c]={t:Date.now(),src}}}
+function socket(url,fn){
+  const w=new WebSocket(url);
+  w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(_){}};
+  w.onclose=()=>setTimeout(()=>socket(url,fn),5000);
+}
+socket('wss://stream.binance.com:9443/ws/btcusdt@miniTicker',d=>setPx('USD',d.c,'Binance (BTC/USDT)'));
+socket('wss://api.bitkub.com/websocket-api/market.ticker.thb_btc',d=>setPx('THB',d.last,'Bitkub'));
+async function gecko(){
+  try{
+    const b=(await(await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,thb')).json()).bitcoin;
+    fx=b.thb/b.usd;
+    if(!$('fx').value)$('fx').value=fx.toFixed(2);
+    for(const c of ['THB','USD'])if(!last[c]||Date.now()-last[c].t>30000)setPx(c,b[c.toLowerCase()],'CoinGecko');
+  }catch(e){}
+}
+gecko();setInterval(gecko,60000);setInterval(render,1000);
+
+$('bTHB').onclick=()=>{cur='THB';render()};$('bUSD').onclick=()=>{cur='USD';render()};
+const today=()=>new Date().toLocaleDateString('sv');
+$('date').value=today();
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('prev').src=URL.createObjectURL(f);$('prev').hidden=false;
+  $('ocr').textContent='กำลังอ่านสลิป…';
+  try{
+    const {data}=await Tesseract.recognize(f,'eng+tha');
+    const s=data.text.replace(/,/g,'');
+    const btc=s.match(/(\d+\.\d{4,8})\s*BTC/i)||s.match(/\b(0\.\d{5,8})\b/);
+    const amt=s.match(/(\d+(?:\.\d{1,2})?)\s*(THB|บาท|USDT?|\$)/i);
+    $('btc').value=btc?btc[1]:'';
+    $('amt').value=amt?amt[1]:'';
+    if(amt)$('cur').value=/THB|บาท/i.test(amt[2])?'THB':'USD';
+    $('ocr').textContent='ตรวจตัวเลข วันที่ และประเภทให้ตรงกับสลิปก่อนบันทึก'+(btc&&amt?'':' (บางช่องอ่านไม่ได้ กรุณากรอกเอง)');
+  }catch(err){$('ocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
+};
+$('save').onclick=()=>{
+  const n=id=>parseFloat($(id).value.replace(/,/g,''));
+  const btc=n('btc'),amt=n('amt'),r=n('fx'),c=$('cur').value;
+  if(!(btc>0&&amt>0&&r>0)||!$('date').value){$('msg').textContent='กรอกวันที่ จำนวน BTC ยอดเงิน และอัตราแลกเปลี่ยนให้ครบ';return}
+  tx.push({id:Date.now(),type:$('type').value,date:$('date').value,btc,amt,cur:c,THB:c=='THB'?amt:amt*r,USD:c=='USD'?amt:amt/r});
+  store();list();render();
+  $('msg').textContent='บันทึกแล้ว';
+  ['btc','amt','file'].forEach(i=>$(i).value='');$('prev').hidden=true;$('ocr').textContent='';
+};
+$('exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(tx)],{type:'application/json'}));
+  a.download=`btc-backup-${today()}.json`;a.click();
+};
+$('imp').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d)||!d.every(t=>t.date&&t.btc>0&&t.THB>0&&t.USD>0))throw 0;
+    const have=new Set(tx.map(t=>t.id));
+    tx.push(...d.filter(t=>!have.has(t.id)));store();list();render();
+  }catch(err){$('msg').textContent='ไฟล์สำรองไม่ถูกต้อง'}
+};
+list();render();
+</script>
+</body>
+</html>
