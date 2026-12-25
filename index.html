@@ -34,12 +34,13 @@ label{display:block;margin-top:8px;color:var(--mute);font-size:.85rem}
 .tx div{flex:1}.tx button{width:auto}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px}
 #ocr{display:block;white-space:pre-line}
+#list{max-height:380px;overflow:auto}
 img{max-width:100%;max-height:220px;display:block;margin:8px auto}
 </style>
 </head>
 <body>
 <main>
-<div class="hero"><div class="brand"><span class="coin">₿</span>สมุดสะสม BTC <small>v3</small></div><p id="price">–</p><span id="arrow" class="tick"></span> <small id="status">กำลังเชื่อมต่อ…</small></div>
+<div class="hero"><div class="brand"><span class="coin">₿</span>สมุดสะสม BTC <small>v4</small></div><p id="price">–</p><span id="arrow" class="tick"></span> <small id="status">กำลังเชื่อมต่อ…</small></div>
 <div class="seg"><button id="bTHB">BTC/THB</button><button id="bUSD">BTC/USD</button></div>
 
 <section>
@@ -70,7 +71,7 @@ img{max-width:100%;max-height:220px;display:block;margin:8px auto}
 <h2>ประวัติ</h2>
 <div id="list"></div>
 <p><button id="exp">สำรองข้อมูล</button></p>
-<label>กู้คืนจากไฟล์สำรอง<input id="imp" type="file" accept=".json"></label>
+<label>นำเข้า / กู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -87,9 +88,10 @@ function render(){
   const age=last[cur]?Math.round((Date.now()-last[cur].t)/1000):null;
   $('status').textContent=age===null?'กำลังเชื่อมต่อ…':`${last[cur].src} · อัปเดต ${age} วินาทีที่แล้ว`+(age>90?' (ราคาอาจเก่า)':'');
   let held=0,cost=0,real=0;
-  [...tx].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).forEach(t=>{
+  [...tx].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))||a.id-b.id).forEach(t=>{
     const v=t[cur];
     if(t.type=='buy'){held+=t.btc;cost+=v}
+    else if(t.type=='fee'){held-=t.btc}
     else{const c=held?cost*Math.min(t.btc,held)/held:0;real+=v-c;cost-=c;held=Math.max(0,held-t.btc)}
   });
   if(held<1e-9){held=0;cost=0}
@@ -103,10 +105,10 @@ function render(){
   $('real').textContent=money(real);$('real').className=real<0?'down':'up';
 }
 function list(){
-  $('list').replaceChildren(...(tx.length?[...tx].reverse().map(t=>{
+  $('list').replaceChildren(...(tx.length?[...tx].sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).map(t=>{
     const d=document.createElement('div');d.className='tx';
     const s=document.createElement('div');
-    s.textContent=`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.btc} BTC = ${t.amt.toLocaleString()} ${t.cur}`;
+    s.textContent=t.type=='fee'?`${t.date} ค่าธรรมเนียมโอน ${t.btc.toFixed(8)} BTC`:`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.btc.toFixed(8)} BTC = ${t.amt.toLocaleString()} ${t.cur}`;
     const b=document.createElement('button');b.textContent='ลบ';
     let armed=false;
     b.onclick=()=>{if(!armed){armed=true;b.textContent='ยืนยันลบ';return}tx=tx.filter(x=>x.id!==t.id);store();list();render()};
@@ -210,13 +212,33 @@ $('exp').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([JSON.stringify(tx)],{type:'application/json'}));
   a.download=`btc-backup-${today()}.json`;a.click();
 };
+async function addUsd(items){
+  const need=items.filter(t=>!(t.type=='fee'||t.USD>0));
+  if(need.length){
+    const days=need.map(t=>t.date).sort();
+    const from=new Date(Date.parse(days[0])-7*864e5).toISOString().slice(0,10);
+    const j=await(await fetch(`https://api.frankfurter.dev/v1/${from}..${days.at(-1)}?base=USD&symbols=THB`)).json();
+    const keys=Object.keys(j.rates).sort();
+    for(const t of need){
+      const k=keys.filter(k=>k<=t.date).at(-1);
+      t.USD=t.THB/j.rates[k].THB;
+    }
+  }
+  items.forEach(t=>{if(t.type=='fee')t.USD=0});
+}
 $('imp').onchange=async e=>{
   try{
-    const d=JSON.parse(await e.target.files[0].text());
-    if(!Array.isArray(d)||!d.every(t=>t.date&&t.btc>0&&t.THB>0&&t.USD>0))throw 0;
-    const have=new Set(tx.map(t=>t.id));
-    tx.push(...d.filter(t=>!have.has(t.id)));store();list();render();
-  }catch(err){$('msg').textContent='ไฟล์สำรองไม่ถูกต้อง'}
+    $('msg').textContent='กำลังนำเข้า…';
+    const j=JSON.parse(await e.target.files[0].text());
+    const d=Array.isArray(j)?j:j.tx;
+    if(!d.every(t=>t.date&&t.btc>0&&(t.type=='fee'||t.THB>0)))throw 0;
+    await addUsd(d);
+    const keep=j.through?tx.filter(t=>t.date>j.through):tx;
+    const have=new Set(keep.map(t=>t.id));
+    tx=[...keep,...d.filter(t=>!have.has(t.id))];store();list();render();
+    $('msg').textContent=`นำเข้าแล้ว ${d.length} รายการ`;
+  }catch(err){$('msg').textContent='นำเข้าไม่สำเร็จ ตรวจไฟล์และอินเทอร์เน็ตแล้วลองใหม่'}
+  e.target.value='';
 };
 list();render();
 </script>
