@@ -7,73 +7,91 @@
 <title>สมุดสะสม BTC</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff4e4;--card:#fff;--ink:#231705;--mute:#76603f;--line:#f0d6ae;--acc:#f7931a;--up:#087a55;--down:#c0334d}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#140e06;--card:#231a0d;--ink:#fff3df;--mute:#bfa87f;--line:#4a3616;--up:#4fd3a2;--down:#ff8396}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);font-variant-numeric:tabular-nums}
-main{max-width:480px;margin:auto;padding:16px 0 40px}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{flex:1;border:0;border-radius:0}
-button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
-.on,.main{background:var(--acc)!important;color:#231705!important;font-weight:600}
-.hero{background:linear-gradient(145deg,#ffb347,#f7931a 55%,#d97706);color:#231705;border-radius:20px;padding:20px;margin-bottom:12px;position:relative;overflow:hidden}
-.hero::after{content:'₿';position:absolute;right:-10px;top:-45px;font-size:12rem;font-weight:600;opacity:.16;transform:rotate(14deg);pointer-events:none}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600}
-.coin{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#231705;color:#f7931a;font-size:1.6rem}
-#price{font-size:clamp(2rem,11vw,2.9rem);font-weight:600;margin:14px 0 0;white-space:nowrap}
-.tick{display:inline-block;min-width:1.2em}
-.hero small{color:#231705}
-section{border:1px solid var(--line);border-top:3px solid var(--acc)}
+:root{color-scheme:light;--bg:#f7f5f2;--card:#fff;--ink:#1c1917;--mute:#78716c;--line:#e9e4dd;--acc:#f7931a;--up:#07875a;--down:#d1344f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f0e0d;--card:#1c1a18;--ink:#f7f3ee;--mute:#a8a099;--line:#302c28;--up:#48d39f;--down:#ff7a8f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 0;font-variant-numeric:tabular-nums}
+main{max-width:480px;margin:auto;padding:12px 0 calc(96px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:600}
+.brand{display:flex;align-items:center;gap:8px}
+.coin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:1.3rem}
 small{color:var(--mute)}
-section{background:var(--card);border-radius:12px;padding:16px;margin-top:16px}
-h2{font-size:1rem;margin:0 0 8px}
-.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;min-width:0}
+button{cursor:pointer;transition:transform .12s,background .2s}button:active{transform:scale(.97)}
+.seg{display:flex;background:var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;border-radius:99px;background:none;padding:4px 14px;font-size:.85rem}
+.seg .on{background:var(--card);font-weight:600}
+.hero{background:linear-gradient(145deg,#ffb54d,#f7931a 55%,#e27a06);color:#231705;border-radius:26px;padding:22px 20px;position:relative;overflow:hidden;box-shadow:0 14px 30px -14px #f7931a}
+.hero::after{content:'₿';position:absolute;right:-8px;top:-50px;font-size:12rem;font-weight:600;opacity:.13;transform:rotate(14deg);pointer-events:none}
+#price{font-size:clamp(2rem,10.5vw,2.8rem);font-weight:600;margin:2px 0;white-space:nowrap;letter-spacing:-.02em}
+.hero small{color:#231705}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:12px}
+#value{display:block;font-size:2rem}
+#pl{display:block;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.grid .card{margin:0;padding:14px}.grid b{display:block;font-size:.98rem;overflow-wrap:anywhere}
 .up{color:var(--up)}.down{color:var(--down)}
-label{display:block;margin-top:8px;color:var(--mute);font-size:.85rem}
-.tx{border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center}
-.tx div{flex:1}.tx button{width:auto}
-input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px}
-#ocr{display:block;white-space:pre-line}
-#list{max-height:380px;overflow:auto}
-img{max-width:100%;max-height:220px;display:block;margin:8px auto}
+h2{font-size:1.15rem;margin:20px 4px 0}
+label{display:block;margin-top:12px;color:var(--mute);font-size:.85rem}
+label input,label select{margin-top:4px;min-height:50px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.drop{display:block;text-align:center;border:2px dashed var(--acc);border-radius:18px;padding:18px;color:var(--ink);font-size:1rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.main{background:var(--acc);color:#231705;border:0;font-weight:600;margin-top:18px;min-height:52px}
+#ocr{display:block;white-space:pre-line;margin-top:8px}
+img{display:block;max-width:100%;max-height:200px;margin:10px auto;border-radius:12px}
+.month{margin:16px 4px 6px;color:var(--mute);font-size:.85rem}
+.tx{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg);font-weight:600}
+.tx .mid{flex:1;min-width:0}.tx small{display:block}
+.tx .end{text-align:right;font-weight:600}
+.tx button{width:auto;border:0;background:none;color:var(--mute);padding:8px 4px;flex:none}
+#more{margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{border:0}nav .on{background:var(--acc);color:#231705;font-weight:600}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px;border-radius:14px;text-align:center}
+#msg:empty{display:none}
 </style>
 </head>
 <body>
 <main>
-<div class="hero"><div class="brand"><span class="coin">₿</span>สมุดสะสม BTC <small>v4</small></div><p id="price">–</p><span id="arrow" class="tick"></span> <small id="status">กำลังเชื่อมต่อ…</small></div>
-<div class="seg"><button id="bTHB">BTC/THB</button><button id="bUSD">BTC/USD</button></div>
+<header><div class="brand"><span class="coin">₿</span><span>สมุดสะสม BTC <small>v5</small></span></div>
+<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div></header>
 
-<section>
-<div class="row"><span>ถืออยู่</span><b id="held"></b></div>
-<div class="row"><span>ต้นทุนคงเหลือ</span><b id="cost"></b></div>
-<div class="row"><span>ต้นทุนเฉลี่ย/BTC</span><b id="avg"></b></div>
-<div class="row"><span>มูลค่าตอนนี้</span><b id="value"></b></div>
-<div class="row"><span>กำไร/ขาดทุน (ยังไม่ขาย)</span><b id="pl"></b></div>
-<div class="row"><span>กำไร/ขาดทุน (ขายแล้ว)</span><b id="real"></b></div>
-</section>
+<div id="home" class="page">
+<div class="hero"><div>ราคา Bitcoin <span id="arrow"></span></div><p id="price">–</p><small id="status">กำลังเชื่อมต่อ…</small></div>
+<div class="card"><small>มูลค่าพอร์ตของคุณ</small><b id="value"></b><span id="pl"></span><small>กำไร/ขาดทุนที่ยังไม่ขาย</small></div>
+<div class="grid">
+<div class="card"><small>BTC ที่ถือ</small><b id="held"></b></div>
+<div class="card"><small>เงินลงทุนคงเหลือ</small><b id="cost"></b></div>
+<div class="card"><small>ต้นทุนเฉลี่ยต่อ BTC</small><b id="avg"></b></div>
+<div class="card"><small>กำไร/ขาดทุนที่ขายแล้ว</small><b id="real"></b></div>
+</div></div>
 
-<section>
-<h2>เพิ่มรายการ</h2>
-<label>รูปสลิป (ไม่บังคับ)<input id="file" type="file" accept="image/*" multiple></label>
+<div id="add" class="page" hidden>
+<div class="card">
+<label class="drop">📷 เลือกรูปสลิป<br><small>เลือกได้หลายรูป แอพจะกรอกข้อมูลให้</small><input id="file" type="file" accept="image/*" multiple></label>
 <img id="prev" hidden alt="รูปสลิป">
 <small id="ocr"></small>
 <label>ประเภท<select id="type"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
-<label>วันที่<input id="date" type="date"></label>
-<label>จำนวน BTC<input id="btc" inputmode="decimal"></label>
-<label>สกุลเงินที่จ่าย/รับ<select id="cur"><option>THB</option><option>USD</option></select></label>
-<label>ยอดเงินรวม (รวมค่าธรรมเนียม)<input id="amt" inputmode="decimal"></label>
-<label>อัตรา THB ต่อ 1 USD ณ วันทำรายการ<input id="fx" inputmode="decimal"></label>
-<p><button class="main" id="save">บันทึกรายการ</button></p>
-<small id="msg"></small>
-</section>
+<label>วันที่ทำรายการ<input id="date" type="date"></label>
+<label>จำนวน BTC<input id="btc" inputmode="decimal" placeholder="0.00000000"></label>
+<label>สกุลเงิน<select id="cur"><option>THB</option><option>USD</option></select></label>
+<label>ยอดเงินรวมค่าธรรมเนียม<input id="amt" inputmode="decimal" placeholder="0.00"></label>
+<label>อัตราแลกเปลี่ยน (บาทต่อ 1 USD)<input id="fx" inputmode="decimal"></label>
+<button class="main" id="save">บันทึกรายการ</button>
+</div></div>
 
-<section>
-<h2>ประวัติ</h2>
+<div id="history" class="page" hidden>
+<h2>ประวัติรายการ</h2>
 <div id="list"></div>
-<p><button id="exp">สำรองข้อมูล</button></p>
-<label>นำเข้า / กู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label>
-</section>
+<button id="more">ดูเพิ่มเติม</button>
+<div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
+</div>
+<div id="msg" role="status"></div>
 </main>
+<nav><button data-p="home" class="on">ภาพรวม</button><button data-p="add">＋ เพิ่ม</button><button data-p="history">ประวัติ</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),KEY='btc-tx';
@@ -104,17 +122,36 @@ function render(){
   el.className=pl===null?'':pl>=0?'up':'down';
   $('real').textContent=money(real);$('real').className=real<0?'down':'up';
 }
+let limit=30;
 function list(){
-  $('list').replaceChildren(...(tx.length?[...tx].sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).map(t=>{
-    const d=document.createElement('div');d.className='tx';
-    const s=document.createElement('div');
-    s.textContent=t.type=='fee'?`${t.date} ค่าธรรมเนียมโอน ${t.btc.toFixed(8)} BTC`:`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.btc.toFixed(8)} BTC = ${t.amt.toLocaleString()} ${t.cur}`;
-    const b=document.createElement('button');b.textContent='ลบ';
+  const all=[...tx].sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
+  const el=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||'',textContent:text||''});
+  const day=(d,o)=>new Date(d+'T00:00').toLocaleDateString('th-TH',o);
+  const out=[];let month='';
+  for(const t of all.slice(0,limit)){
+    if(t.date.slice(0,7)!==month){month=t.date.slice(0,7);out.push(el('div','month',day(t.date,{month:'long',year:'numeric'})))}
+    const fee=t.type=='fee',buy=t.type=='buy';
+    const row=el('div','tx'),mid=el('div','mid'),end=el('div','end');
+    mid.append(el('b','',fee?'ค่าโอน':buy?'ซื้อ':'ขาย'),el('small','',day(t.date,{day:'numeric',month:'short'})));
+    end.append(el('div',buy?'up':'down',(buy?'+':'−')+t.btc.toFixed(8)),el('small','',fee?'BTC':t.amt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' '+t.cur));
+    const b=el('button','','✕');b.ariaLabel='ลบรายการ';
     let armed=false;
-    b.onclick=()=>{if(!armed){armed=true;b.textContent='ยืนยันลบ';return}tx=tx.filter(x=>x.id!==t.id);store();list();render()};
-    d.append(s,b);return d;
-  }):[Object.assign(document.createElement('small'),{textContent:'ยังไม่มีรายการ เพิ่มรายการแรกด้านบน'})]));
+    b.onclick=()=>{if(!armed){armed=true;b.textContent='ยืนยันลบ';b.className='down';return}tx=tx.filter(x=>x.id!==t.id);store();list();render()};
+    row.append(el('span','ic '+(buy?'up':'down'),fee?'⇄':buy?'↓':'↑'),mid,end,b);
+    out.push(row);
+  }
+  if(!all.length)out.push(el('p','month','ยังไม่มีรายการ แตะ “＋ เพิ่ม” เพื่อเริ่มบันทึก'));
+  $('list').replaceChildren(...out);
+  $('more').hidden=all.length<=limit;
 }
+$('more').onclick=()=>{limit+=30;list()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!==b.dataset.p);
+  document.querySelectorAll('nav button').forEach(x=>x.className=x===b?'on':'');
+  scrollTo(0,0);
+});
+let toast;
+new MutationObserver(()=>{clearTimeout(toast);toast=setTimeout(()=>$('msg').textContent='',4000)}).observe($('msg'),{childList:true});
 function setPx(c,v,src){v=+v;if(v>0){px[c]=v;last[c]={t:Date.now(),src}}}
 function socket(url,fn){
   const w=new WebSocket(url);
