@@ -51,7 +51,7 @@ img{max-width:100%;max-height:220px;display:block;margin:8px auto}
 
 <section>
 <h2>เพิ่มรายการ</h2>
-<label>รูปสลิป (ไม่บังคับ)<input id="file" type="file" accept="image/*"></label>
+<label>รูปสลิป (ไม่บังคับ)<input id="file" type="file" accept="image/*" multiple></label>
 <img id="prev" hidden alt="รูปสลิป">
 <small id="ocr"></small>
 <label>ประเภท<select id="type"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
@@ -154,29 +154,53 @@ $('bTHB').onclick=()=>{cur='THB';render()};$('bUSD').onclick=()=>{cur='USD';rend
 const today=()=>new Date().toLocaleDateString('sv');
 $('date').value=today();
 
-$('file').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
+function parseSlip(text){
+  const s=text.replace(/,/g,'');
+  const btc=(s.match(/\+?\s*(\d+\.\d{8})(?!\d)/)||[])[1];
+  const price=(s.match(/(\d+\.\d{2})\s*THB\s*\/\s*BTC/i)||[])[1];
+  let amt;
+  if(btc&&price){
+    const est=btc*price;
+    amt=(s.match(/\d+\.\d{2}(?!\d)/g)||[]).filter(v=>Math.abs(v-est)<=est*.01+.05)
+      .sort((x,y)=>Math.abs(x-est)-Math.abs(y-est))[0];
+  }
+  const d=s.match(/(\d{2})\/(\d{2})\/(20\d{2})(?:\D{1,5}(\d{2}:\d{2}:\d{2}))?/);
+  return {btc,amt,date:d&&`${d[3]}-${d[2]}-${d[1]}`,time:d&&d[4],type:/ขาย|^\s*-\s*0\./m.test(s)?'sell':'buy'};
+}
+async function fxOn(date){
+  $('fx').value='';
+  try{
+    const j=await(await fetch(`https://api.frankfurter.dev/v1/${date}?base=USD&symbols=THB`)).json();
+    if($('date').value===date)$('fx').value=j.rates.THB.toFixed(2);
+  }catch(e){$('msg').textContent='ดึงอัตราแลกเปลี่ยนของวันนั้นไม่ได้ กรุณากรอกเอง'}
+}
+$('date').onchange=()=>fxOn($('date').value);
+let queue=[],time='';
+async function readNext(){
+  const f=queue.shift();if(!f)return;
   $('prev').src=URL.createObjectURL(f);$('prev').hidden=false;
+  ['btc','amt'].forEach(i=>$(i).value='');time='';
   $('ocr').textContent='กำลังอ่านสลิป…';
   try{
     const {data}=await Tesseract.recognize(f,'eng+tha');
-    const s=data.text.replace(/,/g,'');
-    const btc=s.match(/(\d+\.\d{4,8})\s*BTC/i)||s.match(/\b(0\.\d{5,8})\b/);
-    const amt=s.match(/(\d+(?:\.\d{1,2})?)\s*(THB|บาท|USDT?|\$)/i);
-    $('btc').value=btc?btc[1]:'';
-    $('amt').value=amt?amt[1]:'';
-    if(amt)$('cur').value=/THB|บาท/i.test(amt[2])?'THB':'USD';
-    $('ocr').textContent='ตรวจตัวเลข วันที่ และประเภทให้ตรงกับสลิปก่อนบันทึก'+(btc&&amt?'':' (บางช่องอ่านไม่ได้ กรุณากรอกเอง)');
-  }catch(err){$('ocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
-};
+    const r=parseSlip(data.text);
+    $('btc').value=r.btc||'';$('amt').value=r.amt||'';$('cur').value='THB';
+    $('type').value=r.type;time=r.time||'';
+    $('date').value=r.date||'';if(r.date)await fxOn(r.date);
+    $('ocr').textContent=(r.btc&&r.amt&&r.date?'ตรวจตัวเลขก่อนบันทึก':'บางช่องอ่านไม่ได้ กรุณากรอกเอง')+(queue.length?` · เหลืออีก ${queue.length} รูป`:'');
+  }catch(e){$('ocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
+}
+$('file').onchange=e=>{queue=[...e.target.files];readNext()};
 $('save').onclick=()=>{
   const n=id=>parseFloat($(id).value.replace(/,/g,''));
   const btc=n('btc'),amt=n('amt'),r=n('fx'),c=$('cur').value;
   if(!(btc>0&&amt>0&&r>0)||!$('date').value){$('msg').textContent='กรอกวันที่ จำนวน BTC ยอดเงิน และอัตราแลกเปลี่ยนให้ครบ';return}
-  tx.push({id:Date.now(),type:$('type').value,date:$('date').value,btc,amt,cur:c,THB:c=='THB'?amt:amt*r,USD:c=='USD'?amt:amt/r});
+  if(time&&tx.some(t=>t.date===$('date').value&&t.time===time&&t.btc===btc)){$('msg').textContent='รายการนี้บันทึกไว้แล้ว';time='';['btc','amt'].forEach(i=>$(i).value='');readNext();return}
+  tx.push({time,id:Date.now(),type:$('type').value,date:$('date').value,btc,amt,cur:c,THB:c=='THB'?amt:amt*r,USD:c=='USD'?amt:amt/r});
   store();list();render();
   $('msg').textContent='บันทึกแล้ว';
-  ['btc','amt','file'].forEach(i=>$(i).value='');$('prev').hidden=true;$('ocr').textContent='';
+  ['btc','amt'].forEach(i=>$(i).value='');time='';$('prev').hidden=true;$('ocr').textContent='';
+  if(queue.length)readNext();else $('file').value='';
 };
 $('exp').onclick=()=>{
   const a=document.createElement('a');
