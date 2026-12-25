@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 0;font-variant-numeric:tabular-nums}
-main{max-width:480px;margin:auto;padding:12px 0 calc(96px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:auto;padding:28px 0 calc(96px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:600}
 .brand{display:flex;align-items:center;gap:8px}
 .coin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:1.3rem}
@@ -52,11 +52,12 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 12px
 nav button{border:0}nav .on{background:var(--acc);color:#231705;font-weight:600}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px;border-radius:14px;text-align:center}
 #msg:empty{display:none}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><span class="coin">₿</span><span>สมุดสะสม BTC <small>v5</small></span></div>
+<header><div class="brand"><span class="coin">₿</span><span>สมุดสะสม BTC</span></div>
 <div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div></header>
 
 <div id="home" class="page">
