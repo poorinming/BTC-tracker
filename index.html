@@ -32,12 +32,14 @@ h2{font-size:1rem;margin:0 0 8px}
 label{display:block;margin-top:8px;color:var(--mute);font-size:.85rem}
 .tx{border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center}
 .tx div{flex:1}.tx button{width:auto}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:46px}
+#ocr{display:block;white-space:pre-line}
 img{max-width:100%;max-height:220px;display:block;margin:8px auto}
 </style>
 </head>
 <body>
 <main>
-<div class="hero"><div class="brand"><span class="coin">₿</span>สมุดสะสม BTC</div><p id="price">–</p><span id="arrow" class="tick"></span> <small id="status">กำลังเชื่อมต่อ…</small></div>
+<div class="hero"><div class="brand"><span class="coin">₿</span>สมุดสะสม BTC <small>v3</small></div><p id="price">–</p><span id="arrow" class="tick"></span> <small id="status">กำลังเชื่อมต่อ…</small></div>
 <div class="seg"><button id="bTHB">BTC/THB</button><button id="bUSD">BTC/USD</button></div>
 
 <section>
@@ -187,7 +189,8 @@ async function readNext(){
     $('btc').value=r.btc||'';$('amt').value=r.amt||'';$('cur').value='THB';
     $('type').value=r.type;time=r.time||'';
     $('date').value=r.date||'';if(r.date)await fxOn(r.date);
-    $('ocr').textContent=(r.btc&&r.amt&&r.date?'ตรวจตัวเลขก่อนบันทึก':'บางช่องอ่านไม่ได้ กรุณากรอกเอง')+(queue.length?` · เหลืออีก ${queue.length} รูป`:'');
+    const day=r.date?new Date(r.date+'T00:00').toLocaleDateString('th-TH',{dateStyle:'medium'}):'อ่านไม่ได้';
+    $('ocr').textContent=`อ่านจากสลิป\nวันที่ซื้อ/ขาย: ${day} ${r.time||''}\nยอดเงิน: ${r.amt?r.amt+' THB':'อ่านไม่ได้'}\n`+(r.btc&&r.amt&&r.date?'ตรวจตัวเลขก่อนบันทึก':'บางช่องอ่านไม่ได้ กรุณากรอกเอง')+(queue.length?` · เหลืออีก ${queue.length} รูป`:'');
   }catch(e){$('ocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
 }
 $('file').onchange=e=>{queue=[...e.target.files];readNext()};
