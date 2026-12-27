@@ -64,6 +64,7 @@ nav button{padding:10px 2px;font-size:.85rem}
 #chart .seg button{flex:1;padding:6px 0}
 .box{height:300px;margin-top:8px}#rsiBox{height:150px}
 #chart .card{padding:12px}#div p{margin:6px 0}
+#chart .tfs{display:grid;grid-template-columns:repeat(5,1fr);border-radius:18px;margin:0}
 </style>
 </head>
 <body>
@@ -102,9 +103,9 @@ nav button{padding:10px 2px;font-size:.85rem}
 <div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
 </div>
 <div id="chart" class="page" hidden>
-<div class="seg" id="tf"><button data-v="15m">15น.</button><button data-v="1h">1ชม.</button><button data-v="4h">4ชม.</button><button data-v="1d">วัน</button><button data-v="1w">สัปดาห์</button></div>
+<div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
 <div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
-<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><div id="div"></div></div>
+<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><small>วิธีตรวจ</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div><div id="div"></div></div>
 </div>
 <div id="set" class="page" hidden>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
@@ -193,7 +194,7 @@ function socket(url,fn){
   w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(_){}};
   w.onclose=()=>setTimeout(()=>socket(url,fn),5000);
 }
-socket('wss://stream.binance.com:9443/ws/btcusdt@aggTrade',d=>setPx('USD',d.p,'Binance (BTC/USDT)'));
+socket('wss://stream.binance.com:9443/ws/btcusdt@aggTrade',d=>{setPx('USD',d.p,'Binance (BTC/USDT)');window.onTrade&&onTrade(+d.p,d.T)});
 socket('wss://api.bitkub.com/websocket-api/market.ticker.thb_btc',d=>setPx('THB',d.last,'Bitkub'));
 async function gecko(){
   try{
@@ -213,7 +214,7 @@ function run(){
   else{
     if(shownCur!==cur){shown=goal=p;shownCur=cur;$('arrow').textContent=''}
     if(p!==goal){$('arrow').textContent=p>goal?'▲':'▼';goal=p}
-    shown=still||Math.abs(p-shown)<.01?p:shown+(p-shown)*.12;
+    shown=still||Math.abs(p-shown)<.01?p:shown+(p-shown)*.4;
     const t=shown.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const v=(cur=='THB'?'฿':'$')+t;
     if($('price').textContent!==v)$('price').textContent=v;
@@ -392,6 +393,15 @@ function rsiOf(c,n=14){
   return out;
 }
 // จุดกลับตัว: ต่ำ/สูงสุดเทียบกับ 5 แท่งซ้ายขวา
+function pairDiv(c,r){
+  const found=[];
+  for(let i=1;i<c.length;i++){
+    if(r[i-1]===null)continue;
+    if(c[i].low<c[i-1].low&&r[i]>r[i-1])found.push({a:i-1,b:i,bull:true});
+    if(c[i].high>c[i-1].high&&r[i]<r[i-1])found.push({a:i-1,b:i,bull:false});
+  }
+  return found;
+}
 function divergences(c,r,w=5){
   const found=[];
   for(const [key,dir,bull] of [['low',1,true],['high',-1,false]]){
@@ -408,7 +418,7 @@ function divergences(c,r,w=5){
   return found.sort((x,y)=>x.b-y.b);
 }
 (()=>{
-  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[];
+  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[],mode=get('btc-dmode')||'swing';
   const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
   const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   function make(){
@@ -432,7 +442,7 @@ function divergences(c,r,w=5){
     ch.rsi.setData(data.map((k,i)=>r[i]===null?{time:k.time}:{time:k.time,value:r[i]}));
     lines.forEach(([c,l])=>c.removeSeries(l));lines=[];
     // ไม่ใช้แท่งล่าสุดที่ยังไม่ปิด
-    const found=alerts?divergences(data.slice(0,-1),r):[];
+    const found=alerts?(mode==='pair'?pairDiv:divergences)(data.slice(0,-1),r):[];
     const marks=val=>found.map(d=>({time:data[d.b].time,position:d.bull?'belowBar':'aboveBar',shape:d.bull?'arrowUp':'arrowDown',color:css(d.bull?'--up':'--down'),text:val?(d.bull?'Bull':'Bear'):''}));
     ch.candle.setMarkers(marks(true));ch.rsi.setMarkers(marks(false));
     for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?data[i].low:data[i].high],[ch.b,i=>r[i]]]){
@@ -447,25 +457,55 @@ function divergences(c,r,w=5){
     seen=id;
     if(fit)ch.a.timeScale().setVisibleLogicalRange({from:data.length-80,to:data.length+3});
   }
+  const UNIT={m:6e4,h:36e5,d:864e5,w:6048e5};
+  const ms=v=>parseInt(v)*UNIT[v.slice(-1)];
+  // Binance ไม่มี M2 M4 M6 M10 M12 M20 จึงรวมจากแท่งเล็กกว่า
+  const BASE={'2m':'1m','4m':'1m','6m':'3m','10m':'5m','12m':'3m','20m':'5m'};
+  let loaded='',dirty=false,off=0;
   async function refresh(fit){
     if($('chart').hidden||document.hidden)return;
-    const n=++req;
+    const n=++req,want=tf;
     try{
       if(!ch)make();
-      const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=500`);
+      const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${BASE[want]||want}&limit=1000`,{cache:'no-store'});
       if(!res.ok)throw 0;
       const j=await res.json();if(n!==req)return;
-      const off=new Date().getTimezoneOffset()*60;
-      data=j.map(k=>({time:k[0]/1000-off,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
-      draw(fit);$('cinfo').textContent='BTC/USDT · Binance';
+      off=new Date().getTimezoneOffset()*60;
+      const out=[],p=ms(want);
+      for(const k of j){
+        const t=(BASE[want]?Math.floor(k[0]/p)*p:k[0]),time=t/1000-off,last=out.at(-1);
+        if(last&&last.time===time){last.high=Math.max(last.high,+k[2]);last.low=Math.min(last.low,+k[3]);last.close=+k[4]}
+        else out.push({time,open:+k[1],high:+k[2],low:+k[3],close:+k[4]});
+      }
+      if(BASE[want])out.shift();
+      data=out;loaded=want;draw(fit);$('cinfo').textContent='BTC/USDT · Binance · สด';
     }catch(e){$('cinfo').textContent='โหลดกราฟไม่ได้ กำลังลองใหม่'}
   }
+  window.onTrade=(price,T)=>{
+    if(loaded!==tf||!data.length||$('chart').hidden)return;
+    let k=data.at(-1);
+    const p=ms(tf),start=(k.time+off)*1000;
+    if(T<start)return;
+    if(T>=start+p){
+      k={time:(start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price};
+      data.push(k);draw();return;
+    }
+    k.high=Math.max(k.high,price);k.low=Math.min(k.low,price);k.close=price;dirty=true;
+  };
+  setInterval(()=>{
+    if(!dirty||loaded!==tf||$('chart').hidden)return;
+    dirty=false;
+    const k=data.at(-1),r=rsiOf(data).at(-1);
+    ch.candle.update(k);if(r!==null)ch.rsi.update({time:k.time,value:r});
+  },100);
+  document.addEventListener('visibilitychange',()=>refresh());
   const change=()=>{seen=null;refresh(true)};
   [...$('tf').children].forEach(b=>b.onclick=()=>{tf=b.dataset.v;put('btc-tf',tf);seg('tf',tf);change()});
   [...$('alert').children].forEach(b=>b.onclick=()=>{alerts=b.dataset.v==='on';put('btc-alert',b.dataset.v);seg('alert',b.dataset.v);seen=null;refresh()});
-  seg('tf',tf);seg('alert',alerts?'on':'off');
+  [...$('dmode').children].forEach(b=>b.onclick=()=>{mode=b.dataset.v;put('btc-dmode',mode);seg('dmode',mode);seen=null;refresh()});
+  seg('dmode',mode);seg('tf',tf);seg('alert',alerts?'on':'off');
   document.querySelector('nav [data-p=chart]').addEventListener('click',()=>refresh(!data.length));
-  setInterval(refresh,10000);
+  setInterval(refresh,60000);
 })();
 </script>
 </body>
