@@ -105,7 +105,7 @@ nav button{padding:10px 2px;font-size:.85rem}
 <div id="chart" class="page" hidden>
 <div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
 <div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
-<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><small>วิธีตรวจ</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div><div id="div"></div></div>
+<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><small>วิธีตรวจ</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div><small>ใช้ราคาส่วนไหนเทียบ</small><div class="seg" id="src"><button data-v="wick">ไส้เทียน</button><button data-v="body">เนื้อเทียน</button></div><div id="div"></div></div>
 </div>
 <div id="set" class="page" hidden>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
@@ -418,7 +418,7 @@ function divergences(c,r,w=5){
   return found.sort((x,y)=>x.b-y.b);
 }
 (()=>{
-  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[],mode=get('btc-dmode')||'swing';
+  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[],mode=get('btc-dmode')||'swing',part=get('btc-src')||'wick';
   const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
   const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   function make(){
@@ -442,10 +442,11 @@ function divergences(c,r,w=5){
     ch.rsi.setData(data.map((k,i)=>r[i]===null?{time:k.time}:{time:k.time,value:r[i]}));
     lines.forEach(([c,l])=>c.removeSeries(l));lines=[];
     // ไม่ใช้แท่งล่าสุดที่ยังไม่ปิด
-    const found=alerts?(mode==='pair'?pairDiv:divergences)(data.slice(0,-1),r):[];
+    const cmp=part==='body'?data.map(k=>({...k,low:Math.min(k.open,k.close),high:Math.max(k.open,k.close)})):data;
+    const found=alerts?(mode==='pair'?pairDiv:divergences)(cmp.slice(0,-1),r):[];
     const marks=val=>found.map(d=>({time:data[d.b].time,position:d.bull?'belowBar':'aboveBar',shape:d.bull?'arrowUp':'arrowDown',color:css(d.bull?'--up':'--down'),text:val?(d.bull?'Bull':'Bear'):''}));
     ch.candle.setMarkers(marks(true));ch.rsi.setMarkers(marks(false));
-    for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?data[i].low:data[i].high],[ch.b,i=>r[i]]]){
+    for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?cmp[i].low:cmp[i].high],[ch.b,i=>r[i]]]){
       const l=c.addLineSeries({color:css(d.bull?'--up':'--down'),lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
       l.setData([d.a,d.b].map(i=>({time:data[i].time,value:val(i)})));lines.push([c,l]);
     }
@@ -503,7 +504,8 @@ function divergences(c,r,w=5){
   [...$('tf').children].forEach(b=>b.onclick=()=>{tf=b.dataset.v;put('btc-tf',tf);seg('tf',tf);change()});
   [...$('alert').children].forEach(b=>b.onclick=()=>{alerts=b.dataset.v==='on';put('btc-alert',b.dataset.v);seg('alert',b.dataset.v);seen=null;refresh()});
   [...$('dmode').children].forEach(b=>b.onclick=()=>{mode=b.dataset.v;put('btc-dmode',mode);seg('dmode',mode);seen=null;refresh()});
-  seg('dmode',mode);seg('tf',tf);seg('alert',alerts?'on':'off');
+  [...$('src').children].forEach(b=>b.onclick=()=>{part=b.dataset.v;put('btc-src',part);seg('src',part);seen=null;refresh()});
+  seg('src',part);seg('dmode',mode);seg('tf',tf);seg('alert',alerts?'on':'off');
   document.querySelector('nav [data-p=chart]').addEventListener('click',()=>refresh(!data.length));
   setInterval(refresh,60000);
 })();
