@@ -60,6 +60,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 #deco span{position:absolute;top:-30px;animation:fall 7s linear infinite}
 @keyframes fall{to{transform:translateY(240px) rotate(200deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#deco{display:none}}
+nav button{padding:10px 2px;font-size:.85rem}
+#chart .seg button{flex:1;padding:6px 0}
+.box{height:300px;margin-top:8px}#rsiBox{height:150px}
+#chart .card{padding:12px}#div p{margin:6px 0}
 </style>
 </head>
 <body>
@@ -97,6 +101,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 <button id="more">ดูเพิ่มเติม</button>
 <div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
 </div>
+<div id="chart" class="page" hidden>
+<div class="seg" id="tf"><button data-v="15m">15น.</button><button data-v="1h">1ชม.</button><button data-v="4h">4ชม.</button><button data-v="1d">วัน</button><button data-v="1w">สัปดาห์</button></div>
+<div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
+<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><div id="div"></div></div>
+</div>
 <div id="set" class="page" hidden>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
 <div id="login" hidden><label>อีเมล<input id="email" type="email" autocomplete="username"></label>
@@ -108,7 +117,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <div id="msg" role="status"></div>
 </main>
-<nav><button data-p="home" class="on">ภาพรวม</button><button data-p="add">＋ เพิ่ม</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
+<nav><button data-p="home" class="on">ภาพรวม</button><button data-p="add">＋ เพิ่ม</button><button data-p="chart">กราฟ</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="firebase-config.js"></script>
 <script>
@@ -370,6 +379,94 @@ async function cloud(){
   };
 }
 cloud();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+function rsiOf(c,n=14){
+  const out=Array(c.length).fill(null);let g=0,l=0;
+  for(let i=1;i<c.length;i++){
+    const d=c[i].close-c[i-1].close,up=Math.max(d,0),dn=Math.max(-d,0);
+    if(i<=n){g+=up/n;l+=dn/n}else{g=(g*(n-1)+up)/n;l=(l*(n-1)+dn)/n}
+    if(i>=n)out[i]=l?100-100/(1+g/l):100;
+  }
+  return out;
+}
+// จุดกลับตัว: ต่ำ/สูงสุดเทียบกับ 5 แท่งซ้ายขวา
+function divergences(c,r,w=5){
+  const found=[];
+  for(const [key,dir,bull] of [['low',1,true],['high',-1,false]]){
+    let prev=null;
+    for(let i=w;i<c.length-w;i++){
+      if(r[i]===null)continue;
+      let pivot=true;
+      for(let j=i-w;j<=i+w;j++)if(j!==i&&(c[j][key]-c[i][key])*dir<=0){pivot=false;break}
+      if(!pivot)continue;
+      if(prev!==null&&i-prev<=60&&(c[i][key]-c[prev][key])*dir<0&&(r[i]-r[prev])*dir>0)found.push({a:prev,b:i,bull});
+      prev=i;
+    }
+  }
+  return found.sort((x,y)=>x.b-y.b);
+}
+(()=>{
+  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[];
+  const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function make(){
+    const L=LightweightCharts,opt={autoSize:true,timeScale:{timeVisible:true},rightPriceScale:{minimumWidth:72},handleScroll:{vertTouchDrag:false}};
+    const a=L.createChart($('priceBox'),opt),b=L.createChart($('rsiBox'),opt);
+    const candle=a.addCandlestickSeries(),rsi=b.addLineSeries({color:'#f7931a',lineWidth:2});
+    for(const price of [30,70])rsi.createPriceLine({price,color:'#888',lineStyle:2});
+    let lock=false;
+    for(const [x,y] of [[a,b],[b,a]])x.timeScale().subscribeVisibleLogicalRangeChange(v=>{if(v&&!lock){lock=true;y.timeScale().setVisibleLogicalRange(v);lock=false}});
+    ch={a,b,candle,rsi};
+  }
+  function theme(){
+    const o={layout:{background:{color:css('--card')},textColor:css('--mute')},grid:{vertLines:{color:css('--line')},horzLines:{color:css('--line')}}};
+    ch.a.applyOptions(o);ch.b.applyOptions(o);
+    ch.candle.applyOptions({upColor:css('--up'),downColor:css('--down'),wickUpColor:css('--up'),wickDownColor:css('--down'),borderVisible:false});
+  }
+  function draw(fit){
+    theme();
+    const r=rsiOf(data);
+    ch.candle.setData(data);
+    ch.rsi.setData(data.map((k,i)=>r[i]===null?{time:k.time}:{time:k.time,value:r[i]}));
+    lines.forEach(([c,l])=>c.removeSeries(l));lines=[];
+    // ไม่ใช้แท่งล่าสุดที่ยังไม่ปิด
+    const found=alerts?divergences(data.slice(0,-1),r):[];
+    const marks=val=>found.map(d=>({time:data[d.b].time,position:d.bull?'belowBar':'aboveBar',shape:d.bull?'arrowUp':'arrowDown',color:css(d.bull?'--up':'--down'),text:val?(d.bull?'Bull':'Bear'):''}));
+    ch.candle.setMarkers(marks(true));ch.rsi.setMarkers(marks(false));
+    for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?data[i].low:data[i].high],[ch.b,i=>r[i]]]){
+      const l=c.addLineSeries({color:css(d.bull?'--up':'--down'),lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+      l.setData([d.a,d.b].map(i=>({time:data[i].time,value:val(i)})));lines.push([c,l]);
+    }
+    const when=i=>new Date(data[i].time*1000).toLocaleString('th-TH',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'});
+    $('div').replaceChildren(...found.slice(-3).reverse().map(d=>Object.assign(document.createElement('p'),{className:d.bull?'up':'down',textContent:`${d.bull?'▲ Bullish':'▼ Bearish'} divergence · ${when(d.b)}`})));
+    if(alerts&&!found.length)$('div').textContent='ยังไม่พบในช่วงที่แสดง';
+    const last=found.at(-1),id=last?data[last.b].time+String(last.bull):'';
+    if(seen!==null&&id&&id!==seen&&last.b>=data.length-8)$('msg').textContent=`พบ ${last.bull?'Bullish':'Bearish'} divergence (${tf})`;
+    seen=id;
+    if(fit)ch.a.timeScale().setVisibleLogicalRange({from:data.length-80,to:data.length+3});
+  }
+  async function refresh(fit){
+    if($('chart').hidden||document.hidden)return;
+    const n=++req;
+    try{
+      if(!ch)make();
+      const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=500`);
+      if(!res.ok)throw 0;
+      const j=await res.json();if(n!==req)return;
+      const off=new Date().getTimezoneOffset()*60;
+      data=j.map(k=>({time:k[0]/1000-off,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+      draw(fit);$('cinfo').textContent='BTC/USDT · Binance';
+    }catch(e){$('cinfo').textContent='โหลดกราฟไม่ได้ กำลังลองใหม่'}
+  }
+  const change=()=>{seen=null;refresh(true)};
+  [...$('tf').children].forEach(b=>b.onclick=()=>{tf=b.dataset.v;put('btc-tf',tf);seg('tf',tf);change()});
+  [...$('alert').children].forEach(b=>b.onclick=()=>{alerts=b.dataset.v==='on';put('btc-alert',b.dataset.v);seg('alert',b.dataset.v);seen=null;refresh()});
+  seg('tf',tf);seg('alert',alerts?'on':'off');
+  document.querySelector('nav [data-p=chart]').addEventListener('click',()=>refresh(!data.length));
+  setInterval(refresh,10000);
+})();
 </script>
 </body>
 </html>
