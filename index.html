@@ -65,6 +65,10 @@ nav button{padding:10px 2px;font-size:.85rem}
 .box{height:300px;margin-top:8px}#rsiBox{height:150px}
 #chart .card{padding:12px}#div p{margin:6px 0}
 #chart .tfs{display:grid;grid-template-columns:repeat(5,1fr);border-radius:18px;margin:0}
+.ind{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);font-size:.95rem;margin:0}
+.ind input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
+.ind span{flex:1}.ind small{display:block}.ind b{text-align:right}
+#sum b{display:block;font-size:1.25rem}summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -104,8 +108,14 @@ nav button{padding:10px 2px;font-size:.85rem}
 </div>
 <div id="chart" class="page" hidden>
 <div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
+<div class="card" id="sum">เลือก indicator ด้านล่าง</div>
 <div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
-<div class="card"><b>เตือน Divergence</b><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div><small>วิธีตรวจ</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div><small>ใช้ราคาส่วนไหนเทียบ</small><div class="seg" id="src"><button data-v="wick">ไส้เทียน</button><button data-v="body">เนื้อเทียน</button></div><div id="div"></div></div>
+<div class="card"><b>เลือก indicator ยืนยัน</b><small style="display:block">เรียงตามอัตราถูกทางหลังผ่านไป 10 แท่ง · <span class="up">เขียว 55%+</span> · <span style="color:var(--acc)">ส้ม 45–54%</span> · <span class="down">แดง ต่ำกว่า 45%</span></small><div id="inds"></div></div>
+<details class="card"><summary>ตั้งค่าสัญญาณและ Divergence</summary>
+<small>การแจ้งเตือนบนกราฟ</small><div class="seg" id="alert"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div>
+<small>วิธีตรวจ divergence</small><div class="seg" id="dmode"><button data-v="swing">ยอด/ก้น</button><button data-v="pair">2 แท่งติดกัน</button></div>
+<small>ส่วนที่ใช้เทียบ</small><div class="seg" id="src"><button data-v="wick">ไส้เทียน</button><button data-v="body">เนื้อเทียน</button></div>
+<div id="div"></div></details>
 </div>
 <div id="set" class="page" hidden>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
@@ -194,7 +204,7 @@ function socket(url,fn){
   w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(_){}};
   w.onclose=()=>setTimeout(()=>socket(url,fn),5000);
 }
-socket('wss://stream.binance.com:9443/ws/btcusdt@aggTrade',d=>{setPx('USD',d.p,'Binance (BTC/USDT)');window.onTrade&&onTrade(+d.p,d.T)});
+socket('wss://stream.binance.com:9443/ws/btcusdt@aggTrade',d=>{setPx('USD',d.p,'Binance (BTC/USDT)');window.onTrade&&onTrade(+d.p,d.T,+d.q)});
 socket('wss://api.bitkub.com/websocket-api/market.ticker.thb_btc',d=>setPx('THB',d.last,'Bitkub'));
 async function gecko(){
   try{
@@ -383,6 +393,35 @@ cloud();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
+const emaOf=(a,n)=>{let e=a[0];return a.map(v=>e+=(v-e)*2/(n+1))};
+function signals(c,r,div,delay){
+  const N=c.length,x=c.map(k=>k.close),zero=()=>Array(N).fill(0);
+  const e20=emaOf(x,20),e50=emaOf(x,50),e200=emaOf(x,200),e12=emaOf(x,12),e26=emaOf(x,26);
+  const macd=e12.map((v,i)=>v-e26[i]),line=emaOf(macd,9);
+  const st=c.map((k,i)=>{const w=c.slice(Math.max(0,i-13),i+1),lo=Math.min(...w.map(z=>z.low)),hi=Math.max(...w.map(z=>z.high));return hi>lo?(k.close-lo)/(hi-lo)*100:50});
+  const stD=st.map((v,i)=>(v+(st[i-1]??v)+(st[i-2]??v))/3);
+  // สัญญาณแบบเหตุการณ์ มีอายุ 3 แท่ง
+  const event=f=>{const o=zero();let left=0,d=0;for(let i=1;i<N;i++){const v=i<30?0:f(i);if(v){d=v;left=3}if(left){o[i]=d;left--}}return o};
+  const cross=(a,b,i)=>a[i]>b[i]&&a[i-1]<=b[i-1]?1:a[i]<b[i]&&a[i-1]>=b[i-1]?-1:0;
+  const dv=new Map(div.map(d=>[d.b+delay,d.bull?1:-1]));
+  const bb=c.map((k,i)=>{if(i<19)return 0;const w=x.slice(i-19,i+1),m=w.reduce((a,b)=>a+b)/20,sd=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/20);return k.low<m-2*sd&&k.close>m-2*sd?1:k.high>m+2*sd&&k.close<m+2*sd?-1:0});
+  return {
+    div:['RSI Divergence',event(i=>dv.get(i)||0)],
+    trend:['เทรนด์ EMA 200',x.map((v,i)=>i<200?0:v>e200[i]?1:-1)],
+    ema:['EMA 20 ตัด 50',event(i=>cross(e20,e50,i))],
+    macd:['MACD ตัดเส้นสัญญาณ',event(i=>cross(macd,line,i))],
+    rsi:['RSI ออกจากโซน 30/70',event(i=>r[i-1]===null?0:r[i-1]<30&&r[i]>=30?1:r[i-1]>70&&r[i]<=70?-1:0)],
+    stoch:['Stochastic ตัดในโซน',event(i=>{const d=cross(st,stD,i);return d>0&&st[i]<30?1:d<0&&st[i]>70?-1:0})],
+    bb:['Bollinger ดีดกลับจากขอบ',event(i=>bb[i])],
+    engulf:['แท่งกลืนกิน (Engulfing)',event(i=>{const a=c[i-1],b=c[i];return a.close<a.open&&b.close>b.open&&b.close>=a.open&&b.open<=a.close?1:a.close>a.open&&b.close<b.open&&b.close<=a.open&&b.open>=a.close?-1:0})],
+    vol:['Volume สูงกว่าเฉลี่ย 1.5 เท่า',event(i=>{const avg=c.slice(i-20,i).reduce((a,k)=>a+k.v,0)/20;return c[i].v>avg*1.5?Math.sign(c[i].close-c[i].open):0})]
+  };
+}
+function score(c,sig,h=10){
+  let n=0,w=0;
+  for(let i=1;i<c.length-h;i++)if(sig[i]&&sig[i]!==sig[i-1]){n++;if((c[i+h].close-c[i].close)*sig[i]>0)w++}
+  return {n,pct:n?Math.round(w/n*100):null};
+}
 function rsiOf(c,n=14){
   const out=Array(c.length).fill(null);let g=0,l=0;
   for(let i=1;i<c.length;i++){
@@ -418,7 +457,7 @@ function divergences(c,r,w=5){
   return found.sort((x,y)=>x.b-y.b);
 }
 (()=>{
-  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,data=[],mode=get('btc-dmode')||'swing',part=get('btc-src')||'wick';
+  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,picked=(get('btc-inds')||'div,trend,macd').split(',').filter(Boolean),data=[],mode=get('btc-dmode')||'swing',part=get('btc-src')||'wick';
   const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
   const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   function make(){
@@ -435,6 +474,31 @@ function divergences(c,r,w=5){
     ch.a.applyOptions(o);ch.b.applyOptions(o);
     ch.candle.applyOptions({upColor:css('--up'),downColor:css('--down'),wickUpColor:css('--up'),wickDownColor:css('--down'),borderVisible:false});
   }
+  function check(c,r,found){
+    const all=signals(c,r,found,mode==='pair'?0:5);
+    const rows=Object.entries(all).map(([id,[name,sig]])=>({id,name,sig,now:sig.at(-1),...score(c,sig)}))
+      .sort((a,b)=>(b.pct??-1)-(a.pct??-1));
+    $('inds').replaceChildren(...rows.map(x=>{
+      const el=(t,cls,text)=>Object.assign(document.createElement(t),{className:cls||'',textContent:text||''});
+      const row=el('label','ind'),box=el('input'),mid=el('span','',x.name),pct=el('b','',x.pct===null?'–':x.pct+'%');
+      box.type='checkbox';box.checked=picked.includes(x.id);
+      box.onchange=()=>{picked=box.checked?[...picked,x.id]:picked.filter(v=>v!==x.id);put('btc-inds',picked.join(','));seen=null;draw()};
+      mid.append(el('small',x.now>0?'up':x.now<0?'down':'',(x.now>0?'▲ ฝั่งขึ้น':x.now<0?'▼ ฝั่งลง':'ยังไม่มีสัญญาณ')+` · ตัวอย่าง ${x.n} ครั้ง`+(x.n<20?' (น้อยไป)':'')));
+      if(x.pct!==null)pct.style.color=css(x.pct>=55?'--up':x.pct>=45?'--acc':'--down');
+      row.append(box,mid,pct);return row;
+    }));
+    const use=rows.filter(x=>picked.includes(x.id));
+    const agree=i=>use.length&&use.every(x=>x.sig[i]===1)?1:use.length&&use.every(x=>x.sig[i]===-1)?-1:0;
+    const up=use.filter(x=>x.now>0).length,dn=use.filter(x=>x.now<0).length,now=agree(c.length-1);
+    const head=Object.assign(document.createElement('b'),{className:now>0?'up':now<0?'down':'',textContent:!use.length?'ยังไม่ได้เลือก indicator':now>0?'✅ ครบ: สัญญาณฝั่งขึ้น':now<0?'✅ ครบ: สัญญาณฝั่งลง':'⏳ ยังไม่ครบ'});
+    $('sum').replaceChildren(head,`ฝั่งขึ้น ${up}/${use.length} · ฝั่งลง ${dn}/${use.length} (${tf})`);
+    const marks=[];
+    for(let i=1;i<c.length;i++){const a=agree(i);if(a&&a!==agree(i-1))marks.push({time:c[i].time,position:a>0?'belowBar':'aboveBar',shape:'circle',color:css('--acc'),text:a>0?'ครบ ▲':'ครบ ▼'})}
+    const last=marks.at(-1),id=last?last.time+last.text:'';
+    if(alerts&&seen!==null&&id&&id!==seen&&last.time>=c.at(-4).time)$('msg').textContent=`สัญญาณ${last.text} (${tf})`;
+    seen=id;
+    return alerts?marks:[];
+  }
   function draw(fit){
     theme();
     const r=rsiOf(data);
@@ -443,9 +507,10 @@ function divergences(c,r,w=5){
     lines.forEach(([c,l])=>c.removeSeries(l));lines=[];
     // ไม่ใช้แท่งล่าสุดที่ยังไม่ปิด
     const cmp=part==='body'?data.map(k=>({...k,low:Math.min(k.open,k.close),high:Math.max(k.open,k.close)})):data;
-    const found=alerts?(mode==='pair'?pairDiv:divergences)(cmp.slice(0,-1),r):[];
+    const all=(mode==='pair'?pairDiv:divergences)(cmp.slice(0,-1),r),found=alerts?all:[];
+    const ok=check(data.slice(0,-1),r.slice(0,-1),all);
     const marks=val=>found.map(d=>({time:data[d.b].time,position:d.bull?'belowBar':'aboveBar',shape:d.bull?'arrowUp':'arrowDown',color:css(d.bull?'--up':'--down'),text:val?(d.bull?'Bull':'Bear'):''}));
-    ch.candle.setMarkers(marks(true));ch.rsi.setMarkers(marks(false));
+    ch.candle.setMarkers([...marks(true),...ok].sort((a,b)=>a.time-b.time));ch.rsi.setMarkers(marks(false));
     for(const d of found.slice(-12))for(const [c,val] of [[ch.a,i=>d.bull?cmp[i].low:cmp[i].high],[ch.b,i=>r[i]]]){
       const l=c.addLineSeries({color:css(d.bull?'--up':'--down'),lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
       l.setData([d.a,d.b].map(i=>({time:data[i].time,value:val(i)})));lines.push([c,l]);
@@ -453,9 +518,6 @@ function divergences(c,r,w=5){
     const when=i=>new Date(data[i].time*1000).toLocaleString('th-TH',{timeZone:'UTC',dateStyle:'short',timeStyle:'short'});
     $('div').replaceChildren(...found.slice(-3).reverse().map(d=>Object.assign(document.createElement('p'),{className:d.bull?'up':'down',textContent:`${d.bull?'▲ Bullish':'▼ Bearish'} divergence · ${when(d.b)}`})));
     if(alerts&&!found.length)$('div').textContent='ยังไม่พบในช่วงที่แสดง';
-    const last=found.at(-1),id=last?data[last.b].time+String(last.bull):'';
-    if(seen!==null&&id&&id!==seen&&last.b>=data.length-8)$('msg').textContent=`พบ ${last.bull?'Bullish':'Bearish'} divergence (${tf})`;
-    seen=id;
     if(fit)ch.a.timeScale().setVisibleLogicalRange({from:data.length-80,to:data.length+3});
   }
   const UNIT={m:6e4,h:36e5,d:864e5,w:6048e5};
@@ -475,23 +537,23 @@ function divergences(c,r,w=5){
       const out=[],p=ms(want);
       for(const k of j){
         const t=(BASE[want]?Math.floor(k[0]/p)*p:k[0]),time=t/1000-off,last=out.at(-1);
-        if(last&&last.time===time){last.high=Math.max(last.high,+k[2]);last.low=Math.min(last.low,+k[3]);last.close=+k[4]}
-        else out.push({time,open:+k[1],high:+k[2],low:+k[3],close:+k[4]});
+        if(last&&last.time===time){last.high=Math.max(last.high,+k[2]);last.low=Math.min(last.low,+k[3]);last.close=+k[4];last.v+=+k[5]}
+        else out.push({time,open:+k[1],high:+k[2],low:+k[3],close:+k[4],v:+k[5]});
       }
       if(BASE[want])out.shift();
       data=out;loaded=want;draw(fit);$('cinfo').textContent='BTC/USDT · Binance · สด';
     }catch(e){$('cinfo').textContent='โหลดกราฟไม่ได้ กำลังลองใหม่'}
   }
-  window.onTrade=(price,T)=>{
+  window.onTrade=(price,T,q)=>{
     if(loaded!==tf||!data.length||$('chart').hidden)return;
     let k=data.at(-1);
     const p=ms(tf),start=(k.time+off)*1000;
     if(T<start)return;
     if(T>=start+p){
-      k={time:(start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price};
+      k={time:(start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price,v:q};
       data.push(k);draw();return;
     }
-    k.high=Math.max(k.high,price);k.low=Math.min(k.low,price);k.close=price;dirty=true;
+    k.high=Math.max(k.high,price);k.low=Math.min(k.low,price);k.close=price;k.v+=q;dirty=true;
   };
   setInterval(()=>{
     if(!dirty||loaded!==tf||$('chart').hidden)return;
