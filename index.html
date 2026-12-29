@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>สมุดสะสม BTC</title>
+<title>สมุดลงทุน</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f7f5f2;--card:#fff;--ink:#1c1917;--mute:#78716c;--line:#e9e4dd;--acc:#f7931a;--up:#07875a;--down:#d1344f}
@@ -69,14 +69,30 @@ nav button{padding:10px 2px;font-size:.85rem}
 .ind input{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
 .ind span{flex:1}.ind small{display:block}.ind b{text-align:right}
 #sum b{display:block;font-size:1.25rem}summary{cursor:pointer;font-weight:600}
+nav button{font-size:.75rem}
+#total{display:block;font-size:2rem}#pbar{display:flex;height:10px;border-radius:9px;overflow:hidden;margin:10px 0}
+.line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.line small{display:block}.line>:last-child{text-align:right}
+#perf{height:260px;margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><span class="coin">₿</span><span>สมุดสะสม BTC</span></div>
+<header><div class="brand"><span class="coin">₿</span><span>สมุดลงทุน</span></div>
 <div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div></header>
 
-<div id="home" class="page">
+<div id="port" class="page">
+<div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="assets"></div></div>
+<div class="card"><b>ผลตอบแทนเทียบตลาด</b><small style="display:block">BTC และทอง คิดเป็น USD เทียบกับการลงเงินเท่ากัน วันเดียวกัน ใน ETF (ไม่รวมปันผล)</small><div id="perf"></div><small id="pinfo"></small></div>
+<details class="card"><summary>＋ ทองคำ (Gold spot)</summary>
+<label>ประเภท<select id="gtype"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
+<label>วันที่<input id="gdate" type="date"></label>
+<label>น้ำหนัก<input id="gqty" inputmode="decimal"></label>
+<label>หน่วย<select id="gunit"><option value="1">ทรอยออนซ์</option><option value="31.1034768">กรัม</option></select></label>
+<label>ยอดเงินรวม (บาท)<input id="gamt" inputmode="decimal"></label>
+<button class="main" id="gsave">บันทึกทอง</button><div id="glist"></div></details>
+<details class="card"><summary>เงินสด</summary><label>เงินบาท<input id="cthb" inputmode="decimal"></label><label>ดอลลาร์<input id="cusd" inputmode="decimal"></label><button class="main" id="csave">บันทึกเงินสด</button></details>
+</div>
+<div id="home" class="page" hidden>
 <div class="hero"><div id="deco" aria-hidden="true"></div><b id="greet"></b><div>ราคา Bitcoin <span id="arrow"></span></div><p id="price">–</p><small id="status">กำลังเชื่อมต่อ…</small></div>
 <div class="card"><small>มูลค่าพอร์ตของคุณ</small><b id="value"></b><span id="pl"></span><small>กำไร/ขาดทุนที่ยังไม่ขาย</small></div>
 <div class="grid">
@@ -123,12 +139,13 @@ nav button{padding:10px 2px;font-size:.85rem}
 <label>รหัสผ่าน (อย่างน้อย 6 ตัว)<input id="pass" type="password" autocomplete="current-password"></label>
 <button class="main" id="signin">เข้าสู่ระบบ</button><p><button id="signup">สมัครบัญชีใหม่</button></p></div>
 <button id="signout" hidden>ออกจากระบบ</button></div>
+<div class="card"><b>ข้อมูลตลาด</b><label>Twelve Data API key (ฟรี)<input id="tdkey" type="password" autocomplete="off"></label></div>
 <div class="card"><b>โหมดหน้าจอ</b><div class="seg" id="mode"><button data-v="auto">อัตโนมัติ</button><button data-v="light">สว่าง</button><button data-v="dark">มืด</button></div></div>
 <div class="card"><b>ตกแต่งตามเทศกาล</b><div class="seg" id="fest"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div></div>
 </div>
 <div id="msg" role="status"></div>
 </main>
-<nav><button data-p="home" class="on">ภาพรวม</button><button data-p="add">＋ เพิ่ม</button><button data-p="chart">กราฟ</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
+<nav><button data-p="port" class="on">พอร์ต</button><button data-p="home">BTC</button><button data-p="add">＋ เพิ่ม</button><button data-p="chart">กราฟ</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="firebase-config.js"></script>
 <script>
@@ -137,12 +154,14 @@ let cur='THB',px={},fx=0,last={},tx=[];
 try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
-let ref=null,ready=false;
+let ref=null,ready=false,extra={gold:[],cash:{THB:0,USD:0}};
+try{extra=JSON.parse(localStorage.getItem('btc-extra'))||extra}catch(e){}
+const pack=()=>JSON.stringify(extra);
 const store=()=>{if(!put(KEY,JSON.stringify(tx)))$('msg').textContent='บันทึกลงเครื่องไม่ได้ กรุณาสำรองข้อมูล';put('btc-dirty','1');push()};
 function push(){
   if(!ref||!ready)return;
-  const data=JSON.stringify(tx);
-  ref.set({data}).then(()=>{if(data===JSON.stringify(tx))put('btc-dirty','')}).catch(()=>$('msg').textContent='ซิงก์ขึ้นคลาวด์ไม่สำเร็จ');
+  const data=JSON.stringify(tx),ex=pack();
+  ref.set({data,extra:ex}).then(()=>{if(data===JSON.stringify(tx)&&ex===pack())put('btc-dirty','')}).catch(()=>$('msg').textContent='ซิงก์ขึ้นคลาวด์ไม่สำเร็จ');
 }
 const money=n=>n.toLocaleString('th-TH',{style:'currency',currency:cur,maximumFractionDigits:2});
 
@@ -292,7 +311,7 @@ $('save').onclick=()=>{
 };
 $('exp').onclick=()=>{
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(tx)],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tx,extra})],{type:'application/json'}));
   a.download=`btc-backup-${today()}.json`;a.click();
 };
 async function addUsd(items){
@@ -318,7 +337,7 @@ $('imp').onchange=async e=>{
     await addUsd(d);
     const keep=j.through?tx.filter(t=>t.date>j.through):tx;
     const have=new Set(keep.map(t=>t.id));
-    tx=[...keep,...d.filter(t=>!have.has(t.id))];store();list();render();
+    tx=[...keep,...d.filter(t=>!have.has(t.id))];if(j.extra){extra=j.extra;put('btc-extra',pack())}store();list();render();
     $('msg').textContent=`นำเข้าแล้ว ${d.length} รายการ`;
   }catch(err){$('msg').textContent='นำเข้าไม่สำเร็จ ตรวจไฟล์และอินเทอร์เน็ตแล้วลองใหม่'}
   e.target.value='';
@@ -369,8 +388,11 @@ async function cloud(){
     stop=ref.onSnapshot({includeMetadataChanges:true},snap=>{
       if(snap.metadata.fromCache&&!ready)return;
       const remote=snap.exists?JSON.parse(snap.data().data):null,owner=get('btc-owner');
-      if(owner&&owner!==u.uid){tx=[];put('btc-dirty','')}
+      if(owner&&owner!==u.uid){tx=[];extra={gold:[],cash:{THB:0,USD:0}};put('btc-dirty','')}
       let up=false;
+      const rex=snap.exists&&snap.data().extra;
+      if(rex&&!(ready&&get('btc-dirty'))&&!(owner===u.uid&&get('btc-dirty')))extra=JSON.parse(rex);
+      put('btc-extra',pack());
       if(!ready&&owner!==u.uid){
         const k=t=>t.time?t.date+t.time+t.type+t.btc:t.id,have=new Set((remote||[]).map(k));
         tx=[...(remote||[]),...tx.filter(t=>!have.has(k(t)))];up=true;
@@ -386,7 +408,7 @@ async function cloud(){
   $('signup').onclick=()=>enter('createUserWithEmailAndPassword');
   $('signout').onclick=async()=>{
     if(get('btc-dirty')){$('msg').textContent='ยังซิงก์ไม่ครบ ต่ออินเทอร์เน็ตก่อนออกจากระบบ';return}
-    await auth.signOut();tx=[];put(KEY,'[]');put('btc-owner','');list();render();
+    await auth.signOut();tx=[];extra={gold:[],cash:{THB:0,USD:0}};put('btc-extra',pack());put(KEY,'[]');put('btc-owner','');list();render();
   };
 }
 cloud();
@@ -570,6 +592,115 @@ function divergences(c,r,w=5){
   seg('src',part);seg('dmode',mode);seg('tf',tf);seg('alert',alerts?'on':'off');
   document.querySelector('nav [data-p=chart]').addEventListener('click',()=>refresh(!data.length));
   setInterval(refresh,60000);
+})();
+</script>
+<script>
+(()=>{
+  const OZ=31.1034768,COL={BTC:'#f7931a',GOLD:'#d4af37',CASH:'#2f9e6f'};
+  const BENCH=[['SPY','S&P500','#3b82f6'],['QQQ','Nasdaq100','#a855f7'],['VT','VT','#14b8a6']];
+  let gold=null,ch=null,lines={},loading=false,loadedAt=0,armedId=0;
+  const num=id=>parseFloat($(id).value.replace(/,/g,''))||0;
+  const el=(t,cls,text)=>Object.assign(document.createElement(t),{className:cls||'',textContent:text||''});
+  const saveExtra=()=>{put('btc-extra',pack());put('btc-dirty','1');push();show();loadedAt=0;perf()};
+  // ต้นทุนเฉลี่ย
+  function hold(list){
+    let q=0,cost=0;
+    [...list].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).forEach(t=>{
+      const n=t.btc??t.oz;
+      if(t.type=='buy'){q+=n;cost+=t[cur]}else if(t.type=='fee')q-=n;
+      else if(q){cost-=cost*Math.min(n,q)/q;q=Math.max(0,q-n)}
+    });
+    return {q,cost:q>1e-9?cost:0};
+  }
+  function show(){
+    const b=hold(tx),g=hold(extra.gold),gp=gold&&(cur=='USD'?gold:fx&&gold*fx);
+    const cash=cur=='THB'?extra.cash.THB+(fx?extra.cash.USD*fx:0):extra.cash.USD+(fx?extra.cash.THB/fx:0);
+    const rows=[
+      ['BTC','Bitcoin',b.q.toFixed(8)+' BTC',px[cur]?b.q*px[cur]:b.q?null:0,b.cost],
+      ['GOLD','ทองคำ',g.q.toFixed(4)+' oz',gp?g.q*gp:g.q?null:0,g.cost],
+      ['CASH','เงินสด','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
+    const ok=rows.every(r=>r[3]!==null),total=rows.reduce((a,r)=>a+(r[3]||0),0);
+    $('total').textContent=ok?money(total):'กำลังโหลดราคา…';
+    const cost=b.cost+g.cost,pl=rows[0][3]+rows[1][3]-cost;
+    $('tpl').textContent=ok&&cost?`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`:'';
+    $('tpl').className=pl>=0?'up':'down';
+    $('pbar').replaceChildren(...rows.map(r=>{const i=el('i');i.style.cssText=`width:${total?(r[3]||0)/total*100:0}%;background:${COL[r[0]]}`;return i}));
+    $('assets').replaceChildren(...rows.map(([id,name,qty,v,c])=>{
+      const row=el('div','line'),l=el('div'),r=el('div');
+      const dot=el('span','','● ');dot.style.color=COL[id];
+      const title=el('b');title.append(dot,name);
+      l.append(title,el('small','',`${qty}${qty?' · ':''}${total?((v||0)/total*100).toFixed(1):0}%`));
+      r.append(el('b','',v===null?'–':money(v)));
+      if(c&&v!==null)r.append(el('small',v>=c?'up':'down',`${v>=c?'+':''}${((v-c)/c*100).toFixed(2)}%`));
+      row.append(l,r);return row;
+    }));
+    $('glist').replaceChildren(...[...extra.gold].reverse().map(t=>{
+      const row=el('div','line'),x=el('button','',armedId===t.id?'ยืนยันลบ':'ลบ');x.style.width='auto';
+      x.onclick=()=>{if(armedId!==t.id){armedId=t.id;show();return}extra.gold=extra.gold.filter(v=>v.id!==t.id);saveExtra()};
+      row.append(el('span','',`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.oz.toFixed(4)} oz · ${t.THB.toLocaleString()} บาท`),x);return row;
+    }));
+    if(document.activeElement!==$('cthb'))$('cthb').value=extra.cash.THB||'';
+    if(document.activeElement!==$('cusd'))$('cusd').value=extra.cash.USD||'';
+  }
+  const klines=async sym=>(await(await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=1d&limit=1000`)).json()).map(k=>[new Date(k[0]).toISOString().slice(0,10),+k[4]]);
+  async function goldPrice(){
+    try{gold=(await(await fetch('https://api.gold-api.com/price/XAU')).json()).price}
+    catch(e){try{gold=+(await(await fetch('https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT')).json()).price}catch(_){}}
+  }
+  async function perf(){
+    if($('port').hidden||loading||Date.now()-loadedAt<36e5)return;
+    const all=[...tx.map(t=>({...t,a:'BTC'})),...extra.gold.map(t=>({...t,a:'GOLD'}))].sort((a,b)=>a.date.localeCompare(b.date));
+    if(!all.length){$('pinfo').textContent='เพิ่มรายการก่อนจึงจะมีกราฟ';return}
+    loading=true;$('pinfo').textContent='กำลังโหลดกราฟ…';
+    try{
+      const series={BTC:await klines('BTCUSDT'),GOLD:await klines('PAXGUSDT')};
+      const key=get('btc-tdkey');let note=key?'':'ใส่ API key ในแท็บตั้งค่าเพื่อเทียบกับตลาด';
+      if(key)try{
+        const j=await(await fetch(`https://api.twelvedata.com/time_series?symbol=SPY,QQQ,VT&interval=1day&outputsize=1000&apikey=${encodeURIComponent(key)}`)).json();
+        for(const [sym] of BENCH)if(j[sym]?.values)series[sym]=j[sym].values.map(v=>[v.datetime,+v.close]).reverse();else note=`โหลด ${sym} ไม่ได้ ตรวจ API key`;
+      }catch(e){note='โหลดข้อมูลตลาดไม่ได้'}
+      const at=(sym,d)=>{const a=series[sym];let v=null;for(const [x,c] of a){if(x>d)break;v=c}return v};
+      const days=series.BTC.map(x=>x[0]).filter(d=>d>=all[0].date);
+      const names=['port',...BENCH.map(x=>x[0]).filter(x=>series[x])],out=Object.fromEntries(names.map(n=>[n,[]]));
+      for(const d of days){
+        const past=all.filter(t=>t.date<=d),buy=past.reduce((a,t)=>a+(t.type=='buy'?t.USD:0),0),sold=past.reduce((a,t)=>a+(t.type=='sell'?t.USD:0),0);
+        if(!buy)continue;
+        for(const n of names){
+          let v=0,ok=true;
+          if(n=='port')for(const t of past){const q=t.btc??t.oz;v+=(t.type=='buy'?q:-q)*at(t.a,d)}
+          else{for(const t of past){if(t.type=='fee')continue;const pr=at(n,t.date);if(!pr){ok=false;break}v+=(t.type=='buy'?1:-1)*t.USD/pr}v*=at(n,d)}
+          if(ok)out[n].push({time:d,value:(v+sold-buy)/buy*100});
+        }
+      }
+      ch=ch||LightweightCharts.createChart($('perf'),{autoSize:true,handleScroll:{vertTouchDrag:false},localization:{priceFormatter:v=>v.toFixed(1)+'%'}});
+      const c=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+      ch.applyOptions({layout:{background:{color:c('--card')},textColor:c('--mute')},grid:{vertLines:{visible:false},horzLines:{color:c('--line')}}});
+      Object.values(lines).forEach(l=>ch.removeSeries(l));lines={};
+      for(const n of names){
+        const [,title,color]=BENCH.find(x=>x[0]==n)||[0,'พอร์ตของฉัน','#f7931a'];
+        lines[n]=ch.addLineSeries({title,color,lineWidth:n=='port'?3:2,priceLineVisible:false});lines[n].setData(out[n]);
+      }
+      ch.timeScale().fitContent();$('pinfo').textContent=note;loadedAt=Date.now();
+    }catch(e){$('pinfo').textContent='โหลดกราฟไม่ได้ ลองใหม่อีกครั้ง'}
+    loading=false;
+  }
+  $('gdate').value=today();
+  $('gsave').onclick=async()=>{
+    const oz=num('gqty')/+$('gunit').value,thb=num('gamt'),date=$('gdate').value;
+    if(!(oz>0&&thb>0&&date)){$('msg').textContent='กรอกวันที่ น้ำหนัก และยอดเงินให้ครบ';return}
+    try{
+      const j=await(await fetch(`https://api.frankfurter.dev/v1/${date}?base=USD&symbols=THB`)).json();
+      extra.gold.push({id:Date.now(),type:$('gtype').value,date,oz,THB:thb,USD:thb/j.rates.THB});
+      $('gqty').value=$('gamt').value='';saveExtra();$('msg').textContent='บันทึกทองแล้ว';
+    }catch(e){$('msg').textContent='ดึงอัตราแลกเปลี่ยนไม่ได้ ลองใหม่'}
+  };
+  $('csave').onclick=()=>{extra.cash={THB:num('cthb'),USD:num('cusd')};saveExtra();$('msg').textContent='บันทึกเงินสดแล้ว'};
+  $('tdkey').value=get('btc-tdkey')||'';
+  $('tdkey').onchange=()=>{put('btc-tdkey',$('tdkey').value.trim());loadedAt=0};
+  document.querySelector('nav [data-p=port]').addEventListener('click',()=>{show();perf()});
+  goldPrice();setInterval(goldPrice,30000);
+  show();setInterval(()=>{if(!$('port').hidden)show()},1000);
+  setTimeout(perf,2000);setInterval(perf,60000);
 })();
 </script>
 </body>
