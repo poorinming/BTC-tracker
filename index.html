@@ -78,12 +78,34 @@ nav button{font-size:.75rem}
 #legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #legend button{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;font-size:.82rem;border-left:4px solid var(--c)}
 #legend .off{opacity:.4}
+/* ชุดหน้าตาหลัก */
+.card{border:0;border-radius:20px;box-shadow:0 1px 2px #0000000d,0 8px 24px -16px #00000040}
+.tx{border:0;box-shadow:0 1px 3px #0000000f}
+input,select{background:var(--bg);border-color:transparent}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+h2{margin:4px 4px 10px;font-size:1.3rem}
+.seg.sub button{flex:1;padding:8px 0}
+.page:not([hidden]){animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#port>.card:first-child{background:linear-gradient(150deg,#2b2520,#141210);color:#fff8ee;padding:22px 20px}
+#port>.card:first-child small{color:#cbbfae}#port>.card:first-child .line{border-color:#ffffff1a}
+#port>.card:first-child .up{color:#4fd3a2}#port>.card:first-child .down{color:#ff8396}
+#tpl{display:block;font-weight:600}
+#gear{width:40px;height:40px;padding:8px;border:0;border-radius:50%}
+#gear.on{background:var(--acc);color:#231705}
+header .seg{margin-left:auto;margin-right:8px}
+svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav{justify-content:space-around;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;background:none;color:var(--mute);font-size:.7rem}
+nav button svg{width:24px;height:24px}
+nav .on{background:none;color:var(--acc);font-weight:600}
+nav [data-p=add] svg{width:44px;height:44px;margin-top:-22px;padding:10px;border-radius:50%;background:var(--acc);color:#231705;box-shadow:0 6px 14px -4px var(--acc)}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand"><span class="coin">₿</span><span>สมุดลงทุน</span></div>
-<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div></header>
+<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
 <div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="assets"></div></div>
@@ -93,16 +115,9 @@ nav button{font-size:.75rem}
 <div class="seg" id="range"><button data-v="1">1M</button><button data-v="3">3M</button><button data-v="6">6M</button><button data-v="ytd">YTD</button><button data-v="12">1Y</button><button data-v="all">ทั้งหมด</button></div>
 <div id="legend"></div>
 <small id="pinfo"></small><small style="display:block">คิดแบบ time-weighted เป็น USD เฉพาะ BTC และทอง · ETF ไม่รวมปันผล · แตะชื่อเพื่อซ่อนหรือแสดงเส้น</small></div>
-<details class="card"><summary>＋ ทองคำ (Gold spot)</summary>
-<label>ประเภท<select id="gtype"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
-<label>วันที่<input id="gdate" type="date"></label>
-<label>จำนวน (oz)<input id="gqty" inputmode="decimal" placeholder="0.0000"></label>
-<label>ราคาที่ได้ ต่อ 1 oz<input id="gprice" inputmode="decimal"></label>
-<label>สกุลเงินของราคา<select id="gcur"><option>USD</option><option>THB</option></select></label>
-<small id="gsum" style="display:block;margin-top:8px"></small>
-<button class="main" id="gsave">บันทึกทอง</button><div id="glist"></div></details>
-<details class="card"><summary>กองทุนสำรองเลี้ยงชีพ (PVD)</summary><label>ยอดเงินปัจจุบัน (บาท)<input id="pvd" inputmode="decimal"></label><button class="main" id="psave">บันทึก PVD</button></details>
-<details class="card"><summary>เงินสด</summary><label>เงินบาท<input id="cthb" inputmode="decimal"></label><label>ดอลลาร์<input id="cusd" inputmode="decimal"></label><button class="main" id="csave">บันทึกเงินสด</button></details>
+
+
+
 </div>
 <div id="home" class="page" hidden>
 <div class="hero"><div id="deco" aria-hidden="true"></div><b id="greet"></b><div>ราคา Bitcoin <span id="arrow"></span></div><p id="price">–</p><small id="status">กำลังเชื่อมต่อ…</small></div>
@@ -115,7 +130,8 @@ nav button{font-size:.75rem}
 </div></div>
 
 <div id="add" class="page" hidden>
-<div class="card">
+<h2>เพิ่มรายการ</h2><div class="seg sub"><button data-sub="a-btc" class="on">BTC</button><button data-sub="a-gold">ทองคำ</button><button data-sub="a-pvd">PVD</button><button data-sub="a-cash">เงินสด</button></div>
+<div class="card" id="a-btc">
 <label class="drop">📷 เลือกรูปสลิป<br><small>เลือกได้หลายรูป แอพจะกรอกข้อมูลให้</small><input id="file" type="file" accept="image/*" multiple></label>
 <img id="prev" hidden alt="รูปสลิป">
 <small id="ocr"></small>
@@ -126,13 +142,21 @@ nav button{font-size:.75rem}
 <label>ยอดเงินรวมค่าธรรมเนียม<input id="amt" inputmode="decimal" placeholder="0.00"></label>
 <label>อัตราแลกเปลี่ยน (บาทต่อ 1 USD)<input id="fx" inputmode="decimal"></label>
 <button class="main" id="save">บันทึกรายการ</button>
-</div></div>
+</div><div class="card" id="a-gold" hidden>
+<label>ประเภท<select id="gtype"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
+<label>วันที่<input id="gdate" type="date"></label>
+<label>จำนวน (oz)<input id="gqty" inputmode="decimal" placeholder="0.0000"></label>
+<label>ราคาที่ได้ ต่อ 1 oz<input id="gprice" inputmode="decimal"></label>
+<label>สกุลเงินของราคา<select id="gcur"><option>USD</option><option>THB</option></select></label>
+<small id="gsum" style="display:block;margin-top:8px"></small>
+<button class="main" id="gsave">บันทึกทอง</button></div><div class="card" id="a-pvd" hidden><label>ยอดเงินปัจจุบัน (บาท)<input id="pvd" inputmode="decimal"></label><button class="main" id="psave">บันทึก PVD</button></div><div class="card" id="a-cash" hidden><label>เงินบาท<input id="cthb" inputmode="decimal"></label><label>ดอลลาร์<input id="cusd" inputmode="decimal"></label><button class="main" id="csave">บันทึกเงินสด</button></div>
+</div>
 
 <div id="history" class="page" hidden>
-<h2>ประวัติรายการ</h2>
-<div id="list"></div>
-<button id="more">ดูเพิ่มเติม</button>
-<div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
+<h2>ประวัติรายการ</h2><div class="seg sub"><button data-sub="h-btc" class="on">BTC</button><button data-sub="h-gold">ทองคำ</button></div>
+<div id="h-btc"><div id="list"></div><button id="more">ดูเพิ่มเติม</button></div>
+<div id="h-gold" class="card" hidden><div id="glist"></div></div>
+
 </div>
 <div id="chart" class="page" hidden>
 <div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
@@ -146,18 +170,21 @@ nav button{font-size:.75rem}
 <div id="div"></div></details>
 </div>
 <div id="set" class="page" hidden>
+<h2>ตั้งค่า</h2>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
 <div id="login" hidden><label>อีเมล<input id="email" type="email" autocomplete="username"></label>
 <label>รหัสผ่าน (อย่างน้อย 6 ตัว)<input id="pass" type="password" autocomplete="current-password"></label>
 <button class="main" id="signin">เข้าสู่ระบบ</button><p><button id="signup">สมัครบัญชีใหม่</button></p></div>
 <button id="signout" hidden>ออกจากระบบ</button></div>
 <div class="card"><b>ข้อมูลตลาด</b><label>Twelve Data API key (ฟรี)<input id="tdkey" type="password" autocomplete="off"></label></div>
+<div class="card"><button id="exp">สำรองข้อมูล</button><label>นำเข้าหรือกู้คืนจากไฟล์<input id="imp" type="file" accept=".json"></label></div>
 <div class="card"><b>โหมดหน้าจอ</b><div class="seg" id="mode"><button data-v="auto">อัตโนมัติ</button><button data-v="light">สว่าง</button><button data-v="dark">มืด</button></div></div>
 <div class="card"><b>ตกแต่งตามเทศกาล</b><div class="seg" id="fest"><button data-v="on">เปิด</button><button data-v="off">ปิด</button></div></div>
 </div>
 <div id="msg" role="status"></div>
 </main>
-<nav><button data-p="port" class="on">พอร์ต</button><button data-p="home">BTC</button><button data-p="add">＋ เพิ่ม</button><button data-p="chart">กราฟ</button><button data-p="history">ประวัติ</button><button data-p="set">ตั้งค่า</button></nav>
+<nav><button data-p="port" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3.5V9h5.5A9 9 0 0 0 15 3.5"/></svg><span>พอร์ต</span></button><button data-p="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h6a3.5 3.5 0 0 1 0 7H8zm0 7h7a3.5 3.5 0 0 1 0 7H8zM10 3v2m3-2v2m-3 14v2m3-2v2"/></svg><span>BTC</span></button><button data-p="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>เพิ่ม</span></button><button data-p="chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M4 8h4v7H4zM17 3v17M15 6h4v8h-4z"/></svg><span>กราฟ</span></button><button data-p="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg><span>ประวัติ</span></button></nav>
+
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="firebase-config.js"></script>
 <script>
@@ -222,10 +249,13 @@ function list(){
   $('more').hidden=all.length<=limit;
 }
 $('more').onclick=()=>{limit+=30;list()};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!==b.dataset.p);
-  document.querySelectorAll('nav button').forEach(x=>x.className=x===b?'on':'');
+  document.querySelectorAll('[data-p]').forEach(x=>x.className=x===b?'on':'');
   scrollTo(0,0);
+});
+document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{
+  [...b.parentNode.children].forEach(x=>{x.className=x===b?'on':'';$(x.dataset.sub).hidden=x!==b});
 });
 let toast;
 new MutationObserver(()=>{clearTimeout(toast);toast=setTimeout(()=>$('msg').textContent='',4000)}).observe($('msg'),{childList:true});
