@@ -86,9 +86,10 @@ nav button{font-size:.75rem}
 <details class="card"><summary>＋ ทองคำ (Gold spot)</summary>
 <label>ประเภท<select id="gtype"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
 <label>วันที่<input id="gdate" type="date"></label>
-<label>น้ำหนัก<input id="gqty" inputmode="decimal"></label>
-<label>หน่วย<select id="gunit"><option value="1">ทรอยออนซ์</option><option value="31.1034768">กรัม</option></select></label>
-<label>ยอดเงินรวม (บาท)<input id="gamt" inputmode="decimal"></label>
+<label>จำนวน (oz)<input id="gqty" inputmode="decimal" placeholder="0.0000"></label>
+<label>ราคาที่ได้ ต่อ 1 oz<input id="gprice" inputmode="decimal"></label>
+<label>สกุลเงินของราคา<select id="gcur"><option>USD</option><option>THB</option></select></label>
+<small id="gsum" style="display:block;margin-top:8px"></small>
 <button class="main" id="gsave">บันทึกทอง</button><div id="glist"></div></details>
 <details class="card"><summary>เงินสด</summary><label>เงินบาท<input id="cthb" inputmode="decimal"></label><label>ดอลลาร์<input id="cusd" inputmode="decimal"></label><button class="main" id="csave">บันทึกเงินสด</button></details>
 </div>
@@ -637,7 +638,8 @@ function divergences(c,r,w=5){
     $('glist').replaceChildren(...[...extra.gold].reverse().map(t=>{
       const row=el('div','line'),x=el('button','',armedId===t.id?'ยืนยันลบ':'ลบ');x.style.width='auto';
       x.onclick=()=>{if(armedId!==t.id){armedId=t.id;show();return}extra.gold=extra.gold.filter(v=>v.id!==t.id);saveExtra()};
-      row.append(el('span','',`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.oz.toFixed(4)} oz · ${t.THB.toLocaleString()} บาท`),x);return row;
+      const unit=t.unit||'THB',price=t.price||t.THB/t.oz;
+      row.append(el('span','',`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.oz.toFixed(4)} oz @ ${price.toLocaleString('en-US',{maximumFractionDigits:2})} ${unit}`),x);return row;
     }));
     if(document.activeElement!==$('cthb'))$('cthb').value=extra.cash.THB||'';
     if(document.activeElement!==$('cusd'))$('cusd').value=extra.cash.USD||'';
@@ -686,13 +688,18 @@ function divergences(c,r,w=5){
   }
   $('gdate').value=today();
   $('gsave').onclick=async()=>{
-    const oz=num('gqty')/+$('gunit').value,thb=num('gamt'),date=$('gdate').value;
-    if(!(oz>0&&thb>0&&date)){$('msg').textContent='กรอกวันที่ น้ำหนัก และยอดเงินให้ครบ';return}
+    const oz=num('gqty'),price=num('gprice'),unit=$('gcur').value,date=$('gdate').value;
+    if(!(oz>0&&price>0&&date)){$('msg').textContent='กรอกวันที่ จำนวน oz และราคาให้ครบ';return}
     try{
       const j=await(await fetch(`https://api.frankfurter.dev/v1/${date}?base=USD&symbols=THB`)).json();
-      extra.gold.push({id:Date.now(),type:$('gtype').value,date,oz,THB:thb,USD:thb/j.rates.THB});
-      $('gqty').value=$('gamt').value='';saveExtra();$('msg').textContent='บันทึกทองแล้ว';
+      const total=oz*price,r=j.rates.THB;
+      extra.gold.push({id:Date.now(),type:$('gtype').value,date,oz,price,unit,THB:unit=='THB'?total:total*r,USD:unit=='USD'?total:total/r});
+      $('gqty').value=$('gprice').value=$('gsum').textContent='';saveExtra();$('msg').textContent='บันทึกทองแล้ว';
     }catch(e){$('msg').textContent='ดึงอัตราแลกเปลี่ยนไม่ได้ ลองใหม่'}
+  };
+  $('gqty').oninput=$('gprice').oninput=$('gcur').onchange=()=>{
+    const t=num('gqty')*num('gprice');
+    $('gsum').textContent=t?`ยอดรวม ${t.toLocaleString('en-US',{maximumFractionDigits:2})} ${$('gcur').value}`:'';
   };
   $('csave').onclick=()=>{extra.cash={THB:num('cthb'),USD:num('cusd')};saveExtra();$('msg').textContent='บันทึกเงินสดแล้ว'};
   $('tdkey').value=get('btc-tdkey')||'';
