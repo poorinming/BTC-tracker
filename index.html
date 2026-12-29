@@ -72,7 +72,12 @@ nav button{padding:10px 2px;font-size:.85rem}
 nav button{font-size:.75rem}
 #total{display:block;font-size:2rem}#pbar{display:flex;height:10px;border-radius:9px;overflow:hidden;margin:10px 0}
 .line{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.line small{display:block}.line>:last-child{text-align:right}
-#perf{height:260px;margin-top:8px}
+#perf{height:240px;margin:8px -8px}
+#ret{display:block;font-size:2.2rem;line-height:1.2}
+#range button{flex:1;padding:5px 0;font-size:.8rem}
+#legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#legend button{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;font-size:.82rem;border-left:4px solid var(--c)}
+#legend .off{opacity:.4}
 </style>
 </head>
 <body>
@@ -82,7 +87,12 @@ nav button{font-size:.75rem}
 
 <div id="port" class="page">
 <div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="assets"></div></div>
-<div class="card"><b>ผลตอบแทนเทียบตลาด</b><small style="display:block">BTC และทอง คิดเป็น USD เทียบกับการลงเงินเท่ากัน วันเดียวกัน ใน ETF (ไม่รวมปันผล)</small><div id="perf"></div><small id="pinfo"></small></div>
+<div class="card perfcard"><small>ผลตอบแทนพอร์ตในช่วงที่เลือก</small>
+<b id="ret">–</b><small id="vs"></small>
+<div id="perf"></div>
+<div class="seg" id="range"><button data-v="1">1M</button><button data-v="3">3M</button><button data-v="6">6M</button><button data-v="ytd">YTD</button><button data-v="12">1Y</button><button data-v="all">ทั้งหมด</button></div>
+<div id="legend"></div>
+<small id="pinfo"></small><small style="display:block">คิดแบบ time-weighted เป็น USD เฉพาะ BTC และทอง · ETF ไม่รวมปันผล · แตะชื่อเพื่อซ่อนหรือแสดงเส้น</small></div>
 <details class="card"><summary>＋ ทองคำ (Gold spot)</summary>
 <label>ประเภท<select id="gtype"><option value="buy">ซื้อ</option><option value="sell">ขาย</option></select></label>
 <label>วันที่<input id="gdate" type="date"></label>
@@ -91,6 +101,7 @@ nav button{font-size:.75rem}
 <label>สกุลเงินของราคา<select id="gcur"><option>USD</option><option>THB</option></select></label>
 <small id="gsum" style="display:block;margin-top:8px"></small>
 <button class="main" id="gsave">บันทึกทอง</button><div id="glist"></div></details>
+<details class="card"><summary>กองทุนสำรองเลี้ยงชีพ (PVD)</summary><label>ยอดเงินปัจจุบัน (บาท)<input id="pvd" inputmode="decimal"></label><button class="main" id="psave">บันทึก PVD</button></details>
 <details class="card"><summary>เงินสด</summary><label>เงินบาท<input id="cthb" inputmode="decimal"></label><label>ดอลลาร์<input id="cusd" inputmode="decimal"></label><button class="main" id="csave">บันทึกเงินสด</button></details>
 </div>
 <div id="home" class="page" hidden>
@@ -597,7 +608,7 @@ function divergences(c,r,w=5){
 </script>
 <script>
 (()=>{
-  const OZ=31.1034768,COL={BTC:'#f7931a',GOLD:'#d4af37',CASH:'#2f9e6f'};
+  const OZ=31.1034768,COL={BTC:'#f7931a',GOLD:'#d4af37',CASH:'#2f9e6f',PVD:'#6366f1'};
   const BENCH=[['SPY','S&P500','#3b82f6'],['QQQ','Nasdaq100','#a855f7'],['VT','VT','#14b8a6']];
   let gold=null,ch=null,lines={},loading=false,loadedAt=0,armedId=0;
   const num=id=>parseFloat($(id).value.replace(/,/g,''))||0;
@@ -619,6 +630,7 @@ function divergences(c,r,w=5){
     const rows=[
       ['BTC','Bitcoin',b.q.toFixed(8)+' BTC',px[cur]?b.q*px[cur]:b.q?null:0,b.cost],
       ['GOLD','ทองคำ',g.q.toFixed(4)+' oz',gp?g.q*gp:g.q?null:0,g.cost],
+      ['PVD','กองทุนสำรองเลี้ยงชีพ','',cur=='THB'?extra.pvd||0:fx?(extra.pvd||0)/fx:extra.pvd?null:0,null],
       ['CASH','เงินสด','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
     const ok=rows.every(r=>r[3]!==null),total=rows.reduce((a,r)=>a+(r[3]||0),0);
     $('total').textContent=ok?money(total):'กำลังโหลดราคา…';
@@ -641,6 +653,7 @@ function divergences(c,r,w=5){
       const unit=t.unit||'THB',price=t.price||t.THB/t.oz;
       row.append(el('span','',`${t.date} ${t.type=='buy'?'ซื้อ':'ขาย'} ${t.oz.toFixed(4)} oz @ ${price.toLocaleString('en-US',{maximumFractionDigits:2})} ${unit}`),x);return row;
     }));
+    if(document.activeElement!==$('pvd'))$('pvd').value=extra.pvd||'';
     if(document.activeElement!==$('cthb'))$('cthb').value=extra.cash.THB||'';
     if(document.activeElement!==$('cusd'))$('cusd').value=extra.cash.USD||'';
   }
@@ -649,6 +662,43 @@ function divergences(c,r,w=5){
     try{gold=(await(await fetch('https://api.gold-api.com/price/XAU')).json()).price}
     catch(e){try{gold=+(await(await fetch('https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT')).json()).price}catch(_){}}
   }
+  let data=null,range=get('btc-range')||'all',hidden=new Set();
+  const sign=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+  function draw(){
+    if(!data)return;
+    const c=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    ch=ch||LightweightCharts.createChart($('perf'),{autoSize:true,handleScroll:false,handleScale:false,rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false},localization:{priceFormatter:v=>v.toFixed(1)+'%'}});
+    ch.applyOptions({layout:{background:{color:c('--card')},textColor:c('--mute'),attributionLogo:true},grid:{vertLines:{visible:false},horzLines:{color:c('--line')}}});
+    Object.values(lines).forEach(l=>ch.removeSeries(l));lines={};
+    const end=data.port.at(-1)[0],from=new Date(end);
+    if(range==='ytd')from.setUTCMonth(0,1);else if(range!=='all')from.setUTCMonth(from.getUTCMonth()-range);
+    const start=range==='all'?'':from.toISOString().slice(0,10),view={};
+    for(const [n,arr] of Object.entries(data)){
+      const i=Math.max(0,arr.findLastIndex(x=>x[0]<=start)),part=arr.slice(i);
+      if(part.length)view[n]=part.map(x=>({time:x[0],value:(x[1]/part[0][1]-1)*100}));
+    }
+    const meta=n=>BENCH.find(x=>x[0]==n)||[n,'พอร์ตของฉัน','#f7931a'];
+    for(const n of Object.keys(view).reverse()){
+      if(hidden.has(n))continue;
+      const color=meta(n)[2],base={priceLineVisible:false,lastValueVisible:n==='port'};
+      lines[n]=n==='port'?ch.addAreaSeries({...base,lineColor:color,lineWidth:3,topColor:color+'55',bottomColor:color+'00'}):ch.addLineSeries({...base,color,lineWidth:1});
+      lines[n].setData(view[n]);
+      if(n==='port')lines[n].createPriceLine({price:0,color:c('--mute'),lineStyle:2,axisLabelVisible:false});
+    }
+    ch.timeScale().fitContent();
+    const mine=view.port.at(-1).value;
+    $('ret').textContent=sign(mine);$('ret').className=mine>=0?'up':'down';
+    $('vs').textContent=view.SPY?`${mine>=view.SPY.at(-1).value?'ชนะ':'แพ้'} S&P500 อยู่ ${Math.abs(mine-view.SPY.at(-1).value).toFixed(2)} จุด`:'';
+    $('legend').replaceChildren(...Object.keys(view).map(n=>{
+      const b=el('button',hidden.has(n)?'off':''),v=view[n].at(-1).value;
+      b.style.setProperty('--c',meta(n)[2]);
+      b.append(el('span','',meta(n)[1]),el('b',v>=0?'up':'down',sign(v)));
+      b.onclick=()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);draw()};
+      return b;
+    }));
+    [...$('range').children].forEach(b=>b.className=b.dataset.v===range?'on':'');
+  }
+  [...$('range').children].forEach(b=>b.onclick=()=>{range=b.dataset.v;put('btc-range',range);draw()});
   async function perf(){
     if($('port').hidden||loading||Date.now()-loadedAt<36e5)return;
     const all=[...tx.map(t=>({...t,a:'BTC'})),...extra.gold.map(t=>({...t,a:'GOLD'}))].sort((a,b)=>a.date.localeCompare(b.date));
@@ -661,28 +711,24 @@ function divergences(c,r,w=5){
         const j=await(await fetch(`https://api.twelvedata.com/time_series?symbol=SPY,QQQ,VT&interval=1day&outputsize=1000&apikey=${encodeURIComponent(key)}`)).json();
         for(const [sym] of BENCH)if(j[sym]?.values)series[sym]=j[sym].values.map(v=>[v.datetime,+v.close]).reverse();else note=`โหลด ${sym} ไม่ได้ ตรวจ API key`;
       }catch(e){note='โหลดข้อมูลตลาดไม่ได้'}
-      const at=(sym,d)=>{const a=series[sym];let v=null;for(const [x,c] of a){if(x>d)break;v=c}return v};
+      const at=(sym,d)=>{let v=null;for(const [x,c] of series[sym]){if(x>d)break;v=c}return v};
       const days=series.BTC.map(x=>x[0]).filter(d=>d>=all[0].date);
-      const names=['port',...BENCH.map(x=>x[0]).filter(x=>series[x])],out=Object.fromEntries(names.map(n=>[n,[]]));
+      const names=['port',...BENCH.map(x=>x[0]).filter(x=>series[x])];
+      const idx=Object.fromEntries(names.map(n=>[n,[]]));
+      let prev=0,level=1,last='';
       for(const d of days){
-        const past=all.filter(t=>t.date<=d),buy=past.reduce((a,t)=>a+(t.type=='buy'?t.USD:0),0),sold=past.reduce((a,t)=>a+(t.type=='sell'?t.USD:0),0);
-        if(!buy)continue;
-        for(const n of names){
-          let v=0,ok=true;
-          if(n=='port')for(const t of past){const q=t.btc??t.oz;v+=(t.type=='buy'?q:-q)*at(t.a,d)}
-          else{for(const t of past){if(t.type=='fee')continue;const pr=at(n,t.date);if(!pr){ok=false;break}v+=(t.type=='buy'?1:-1)*t.USD/pr}v*=at(n,d)}
-          if(ok)out[n].push({time:d,value:(v+sold-buy)/buy*100});
+        let v=0,buy=0,sell=0;
+        for(const t of all){
+          if(t.date>d)break;
+          const q=t.btc??t.oz;v+=(t.type=='buy'?q:-q)*at(t.a,d);
+          if(t.date>last){if(t.type=='buy')buy+=t.USD;else if(t.type=='sell')sell+=t.USD}
         }
+        if(prev+buy>0)level*=(v+sell)/(prev+buy);
+        prev=v;last=d;
+        idx.port.push([d,level]);
+        for(const n of names.slice(1)){const c=at(n,d);if(c)idx[n].push([d,c])}
       }
-      ch=ch||LightweightCharts.createChart($('perf'),{autoSize:true,handleScroll:{vertTouchDrag:false},localization:{priceFormatter:v=>v.toFixed(1)+'%'}});
-      const c=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-      ch.applyOptions({layout:{background:{color:c('--card')},textColor:c('--mute')},grid:{vertLines:{visible:false},horzLines:{color:c('--line')}}});
-      Object.values(lines).forEach(l=>ch.removeSeries(l));lines={};
-      for(const n of names){
-        const [,title,color]=BENCH.find(x=>x[0]==n)||[0,'พอร์ตของฉัน','#f7931a'];
-        lines[n]=ch.addLineSeries({title,color,lineWidth:n=='port'?3:2,priceLineVisible:false});lines[n].setData(out[n]);
-      }
-      ch.timeScale().fitContent();$('pinfo').textContent=note;loadedAt=Date.now();
+      data=idx;$('pinfo').textContent=note;loadedAt=Date.now();draw();
     }catch(e){$('pinfo').textContent='โหลดกราฟไม่ได้ ลองใหม่อีกครั้ง'}
     loading=false;
   }
@@ -701,6 +747,7 @@ function divergences(c,r,w=5){
     const t=num('gqty')*num('gprice');
     $('gsum').textContent=t?`ยอดรวม ${t.toLocaleString('en-US',{maximumFractionDigits:2})} ${$('gcur').value}`:'';
   };
+  $('psave').onclick=()=>{extra.pvd=num('pvd');saveExtra();$('msg').textContent='บันทึก PVD แล้ว'};
   $('csave').onclick=()=>{extra.cash={THB:num('cthb'),USD:num('cusd')};saveExtra();$('msg').textContent='บันทึกเงินสดแล้ว'};
   $('tdkey').value=get('btc-tdkey')||'';
   $('tdkey').onchange=()=>{put('btc-tdkey',$('tdkey').value.trim());loadedAt=0};
