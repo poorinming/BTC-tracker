@@ -117,12 +117,13 @@ body.hide .qty{font-size:0!important}body.hide .qty::after{content:'••••
 body.hide .amt{font-size:0!important}body.hide .amt::after{content:'••••••';font-size:1rem}
 body.hide #gchart{filter:blur(10px)}
 .big{display:block;font-size:1.8rem}
+#taxbtn{width:40px;height:40px;padding:0;border:0;border-radius:50%;margin-right:4px}#taxbtn.on{background:var(--acc)}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand"><span class="coin">₿</span><span>สมุดลงทุน</span></div>
-<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
+<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button data-p="tax" id="taxbtn" aria-label="ภาษี">🧾</button><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
 <div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="plegend"></div><div id="assets"></div></div>
@@ -191,6 +192,13 @@ body.hide #gchart{filter:blur(10px)}
 <div class="card" id="gnow"></div><div class="card" id="gend"></div>
 <div class="card"><b>เส้นทางถึงวันเกษียณ</b><small style="display:block"><span style="color:#3b82f6">● ตามแผน</span> · <span style="color:var(--acc)">● จากยอดจริงวันนี้</span> · ล้านบาท แกนปีปฏิทิน ค.ศ.</small><div id="gchart" style="height:230px"></div></div>
 <details class="card"><summary>ปรับแผน</summary><label>ออมต่อเดือน (บาท)<input id="g_m" inputmode="decimal"></label><label>อายุที่เริ่มออม<input id="g_a" inputmode="decimal"></label><label>อายุเกษียณ<input id="g_R" inputmode="decimal"></label><label>ใช้เงินถึงอายุ<input id="g_E" inputmode="decimal"></label><label>ผลตอบแทนต่อปี (%)<input id="g_r" inputmode="decimal"></label><label>เงินเฟ้อต่อปี (%)<input id="g_inf" inputmode="decimal"></label><label>ใช้ต่อเดือนหลังเกษียณ (บาท ค่าเงินวันนี้)<input id="g_spend" inputmode="decimal"></label><label>เดือนแรกที่ออม<input id="g_start" type="month"></label></details></div>
+<div id="tax" class="page" hidden><h2>ภาษีลงทุนต่างประเทศ</h2>
+<div class="card" id="tsum"></div>
+<div class="card"><b>เพิ่มรายการ</b><label class="drop">📷 อ่านจากรูปรายการ<input id="tfile" type="file" accept="image/*"></label><small id="tocr"></small>
+<label>ประเภท<select id="t_type"><option value="buy">ซื้อหุ้น</option><option value="sell">ขายหุ้น</option><option value="div">รับเงินปันผล</option><option value="remit">แลก USD กลับเป็นบาท</option></select></label>
+<label>วันที่<input id="t_date" type="date"></label><label>ชื่อหุ้น<input id="t_sym" autocapitalize="characters" placeholder="TER"></label><label>จำนวนหุ้น<input id="t_qty" inputmode="decimal"></label><label>ราคาต่อหุ้น (USD)<input id="t_price" inputmode="decimal"></label><label>ค่าธรรมเนียมและภาษี (USD)<input id="t_fee" inputmode="decimal"></label><label>เงินปันผลก่อนหักภาษี (USD)<input id="t_gross" inputmode="decimal"></label><label>ภาษีหัก ณ ที่จ่ายของสหรัฐ (USD)<input id="t_wht" inputmode="decimal"></label><label>ก้อนที่แลกกลับ รวมกำไรไหม<select id="t_mode"><option value="gain">รวมกำไรและปันผล (คิดส่วนนี้ก่อน)</option><option value="principal">ไม่รวม เอากลับเฉพาะเงินต้นก่อน</option><option value="mix">ปนกันตามสัดส่วน</option></select></label><label>จำนวน USD ที่แลกกลับ<input id="t_usd" inputmode="decimal"></label><label>อัตราแลกเปลี่ยน (บาทต่อ USD)<input id="t_fx" inputmode="decimal"></label><button class="main" id="tsave">บันทึก</button></div>
+<details class="card"><summary>สมมติฐานการคำนวณ</summary><label>เงินได้สุทธิอื่นของปีนั้น (บาท)<input id="t_other" inputmode="decimal"></label><label>ร่างยกเว้นภาษีถ้านำเข้าในปีที่ได้หรือปีถัดไป<select id="t_draft"><option value="off">ไม่ใช้ (ยังไม่เป็นกฎหมาย)</option><option value="on">ลองคิดแบบใช้ร่าง</option></select></label></details>
+<div class="card"><b>รายการ</b><div id="tlist"></div></div></div>
 <div id="set" class="page" hidden>
 <h2>ตั้งค่า</h2>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
@@ -210,6 +218,34 @@ body.hide #gchart{filter:blur(10px)}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="firebase-config.js"></script>
 <script>
+function taxCalc(list,draft){
+  const lots={},pool=[],years={},rows={};let principal=0;
+  const Y=y=>years[y]||(years[y]={gain:0,div:0,taxable:0,credit:0});
+  for(const t of [...list].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)){
+    const y=+t.date.slice(0,4);
+    if(t.type==='buy'){const u=(t.qty*t.price+t.fee)/t.qty;(lots[t.sym]||(lots[t.sym]=[])).push({q:t.qty,u,fx:t.fx||0})}
+    else if(t.type==='sell'){
+      let left=t.qty,cost=0;const l=lots[t.sym]||[];
+      if(l.reduce((a,x)=>a+x.q,0)<left-1e-7){rows[t.id]='จำนวนขายเกินที่ซื้อไว้ ไม่นำมาคิด';continue}
+      while(left>1e-9&&l.length){const n=Math.min(left,l[0].q);cost+=n*l[0].u;l[0].q-=n;left-=n;if(l[0].q<1e-9)l.shift()}
+      const got=t.qty*t.price-t.fee,gain=got-cost;
+      principal+=Math.min(cost,got);if(gain>0){pool.push({y,usd:gain,f:1,w:0});Y(y).gain+=gain}
+      rows[t.id]=`${gain>=0?'กำไร':'ขาดทุน'} $${Math.abs(gain).toFixed(2)}`;
+    }else if(t.type==='div'){
+      const net=t.gross-t.wht;
+      pool.push({y,usd:net,f:t.gross/net,w:t.wht/net});Y(y).div+=t.gross;
+      rows[t.id]=`รับสุทธิ $${net.toFixed(2)}`;
+    }else{
+      const g=pool.reduce((a,x)=>a+x.usd,0),all=g+principal,mode=t.mode||'gain';
+      const want=Math.min(g,mode==='principal'?Math.max(0,t.usd-principal):mode==='mix'&&all?t.usd*g/all:t.usd);
+      let need=want,tax=0,cr=0;
+      for(const x of pool){const n=Math.min(need,x.usd);x.usd-=n;need-=n;if(!(draft&&y-x.y<=1)){tax+=n*x.f;cr+=n*x.w}}
+      principal=Math.max(0,principal-(t.usd-want));
+      Y(y).taxable+=tax*t.fx;Y(y).credit+=cr*t.fx;rows[t.id]=`เข้าเกณฑ์ภาษี ฿${(tax*t.fx).toFixed(2)}`;
+    }
+  }
+  return {years,rows,waiting:pool.reduce((a,x)=>a+x.usd,0),principal,lots};
+}
 const $=id=>document.getElementById(id),KEY='btc-tx';
 let cur='THB',px={},fx=0,last={},tx=[];
 try{tx=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
@@ -285,7 +321,7 @@ let toast;
 new MutationObserver(()=>{clearTimeout(toast);toast=setTimeout(()=>$('msg').textContent='',4000)}).observe($('msg'),{childList:true});
 function setPx(c,v,src){v=+v;if(v>0){px[c]=v;last[c]={t:Date.now(),src}}}
 function socket(url,fn){
-  const w=new WebSocket(url);
+  let w;try{w=new WebSocket(url)}catch(e){return}
   w.onmessage=e=>{try{fn(JSON.parse(e.data))}catch(_){}};
   w.onclose=()=>setTimeout(()=>socket(url,fn),5000);
 }
@@ -665,7 +701,22 @@ function divergences(c,r,w=5){
 (()=>{
   const OZ=31.1034768,COL={BTC:'#f7931a',GOLD:'#d4af37',CASH:'#2f9e6f',PVD:'#6366f1'};
   const BENCH=[['SPY','S&P500','#3b82f6'],['QQQ','Nasdaq100','#a855f7'],['VT','VT','#14b8a6']];
-  let gold=null,ch=null,lines={},loading=false,loadedAt=0,armedId=0;
+  let gold=null,ch=null,lines={},loading=false,loadedAt=0,armedId=0,quote={};
+  const PAL=['#ef4444','#06b6d4','#ec4899','#84cc16','#8b5cf6'];
+  function stocks(){
+    return Object.entries(taxCalc(extra.stk||[],false).lots).map(([sym,l],i)=>{
+      const q=l.reduce((a,x)=>a+x.q,0),usd=l.reduce((a,x)=>a+x.q*x.u,0);
+      const cost=cur==='USD'?usd:l.reduce((a,x)=>a+x.q*x.u*(x.fx||fx),0);
+      const pr=quote[sym]||(q?usd/q:0);
+      COL['S:'+sym]=PAL[i%PAL.length];
+      return ['S:'+sym,sym,q.toFixed(7)+' หุ้น'+(quote[sym]?'':' (ราคาทุน)'),cur==='USD'?q*pr:fx?q*pr*fx:null,cost,q];
+    }).filter(r=>r[5]>1e-9);
+  }
+  async function quotes(){
+    const key=get('btc-tdkey');if(!key)return;
+    for(const r of stocks())try{const j=await(await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(r[1])}&apikey=${encodeURIComponent(key)}`)).json();if(+j.price)quote[r[1]]=+j.price}catch(e){}
+  }
+  setTimeout(quotes,3000);setInterval(quotes,6e5);
   const num=id=>parseFloat($(id).value.replace(/,/g,''))||0;
   const el=(t,cls,text)=>Object.assign(document.createElement(t),{className:cls||'',textContent:text||''});
   const saveExtra=()=>{put('btc-extra',pack());put('btc-dirty','1');push();show();loadedAt=0;perf()};
@@ -685,12 +736,13 @@ function divergences(c,r,w=5){
     const rows=[
       ['BTC','Bitcoin',b.q.toFixed(8)+' BTC',px[cur]?b.q*px[cur]:b.q?null:0,b.cost],
       ['GOLD','ทองคำ',g.q.toFixed(4)+' oz',gp?g.q*gp:g.q?null:0,g.cost],
+      ...stocks(),
       ['PVD','กองทุนสำรองเลี้ยงชีพ','',cur=='THB'?extra.pvd||0:fx?(extra.pvd||0)/fx:extra.pvd?null:0,null],
       ['CASH','เงินสด','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
     const ok=rows.every(r=>r[3]!==null),total=rows.reduce((a,r)=>a+(r[3]||0),0);
     $('total').textContent=ok?money(total):'กำลังโหลดราคา…';
     window.assetTHB=ok?(cur==='USD'?(fx?total*fx:null):total):null;
-    const cost=b.cost+g.cost,pl=rows[0][3]+rows[1][3]-cost;
+    const inv=rows.filter(r=>r[4]!==null),cost=inv.reduce((a,r)=>a+r[4],0),pl=inv.reduce((a,r)=>a+(r[3]||0),0)-cost;
     $('tpl').textContent=ok&&cost?`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`:'';
     $('tpl').className=pl>=0?'up':'down';
     let acc=0;
@@ -698,7 +750,7 @@ function divergences(c,r,w=5){
     $('pbar').style.background=total?`conic-gradient(${parts.join(',')})`:'#8884';
     $('pbar').dataset.c='สัดส่วน';
     $('plegend').replaceChildren(...rows.map(r=>{
-      const i=el('span','',`${r[0]==='CASH'?'เงินสด':r[0]==='GOLD'?'ทองคำ':r[0]}`),b=el('b','',total?((r[3]||0)/total*100).toFixed(1)+'%':'–'),row=el('div');
+      const i=el('span','',`${r[0].startsWith('S:')?r[1]:r[0]==='CASH'?'เงินสด':r[0]==='GOLD'?'ทองคำ':r[0]}`),b=el('b','',total?((r[3]||0)/total*100).toFixed(1)+'%':'–'),row=el('div');
       i.style.setProperty('--c',COL[r[0]]);row.append(i,b);return row;
     }));
     $('assets').replaceChildren(...rows.map(([id,name,qty,v,c])=>{
@@ -835,7 +887,7 @@ function divergences(c,r,w=5){
   $('csave').onclick=()=>{extra.cash={THB:num('cthb'),USD:num('cusd')};saveExtra();$('msg').textContent='บันทึกเงินสดแล้ว'};
   $('tdkey').value=get('btc-tdkey')||'';
   $('tdkey').onchange=()=>{put('btc-tdkey',$('tdkey').value.trim());loadedAt=0};
-  document.querySelector('nav [data-p=port]').addEventListener('click',()=>{show();perf()});
+  document.querySelector('nav [data-p=port]').addEventListener('click',()=>{quotes();show();perf()});
   goldPrice();setInterval(goldPrice,30000);
   show();setInterval(()=>{if(!$('port').hidden||!$('goal').hidden)show()},1000);
   setTimeout(perf,2000);setInterval(perf,60000);
@@ -903,6 +955,67 @@ function plan(g){
   };
   document.querySelector('nav [data-p=goal]').addEventListener('click',()=>{fill();draw()});
   setInterval(draw,2000);
+})();
+</script>
+<script>
+function pit(n){let tax=0,prev=0;for(const [top,r] of [[15e4,0],[3e5,5],[5e5,10],[75e4,15],[1e6,20],[2e6,25],[5e6,30],[Infinity,35]]){tax+=Math.max(0,Math.min(n,top)-prev)*r/100;prev=top}return tax}
+(()=>{
+  const el=(t,cls,text)=>Object.assign(document.createElement(t),{className:cls||'',textContent:text||''});
+  const n=id=>parseFloat($(id).value.replace(/,/g,''))||0;
+  const opt=()=>({other:0,order:'gain',draft:'off',...extra.taxopt});
+  const save=()=>{put('btc-extra',pack());put('btc-dirty','1');push();draw()};
+  let armed=0;
+  function draw(){
+    if($('tax').hidden)return;
+    const list=extra.stk||[],o=opt(),r=taxCalc(list,o.draft==='on');
+    const line=(a,b)=>{const d=el('div','line');d.append(el('span','',a),el('b','amt',b));return d};
+    const money2=v=>'฿'+v.toLocaleString('en-US',{maximumFractionDigits:2});
+    const out=[line('กำไรและปันผลที่ยังอยู่เป็น USD','$'+r.waiting.toFixed(2)),line('เงินต้นจากการขายที่ยังอยู่เป็น USD','$'+r.principal.toFixed(2))];
+    for(const [sym,l] of Object.entries(r.lots)){const q=l.reduce((a,x)=>a+x.q,0);if(q>1e-9)out.push(line(`${sym} ถืออยู่`,`${q.toFixed(7)} หุ้น · ต้นทุน $${l.reduce((a,x)=>a+x.q*x.u,0).toFixed(2)}`))}
+    for(const [y,v] of Object.entries(r.years).reverse()){
+      out.push(el('h2','',`ปีภาษี ${+y+543}`),line('กำไรจากการขาย','$'+v.gain.toFixed(2)),line('เงินปันผล (ก่อนหักภาษี)','$'+v.div.toFixed(2)),line('เงินได้ที่ต้องยื่น (นำกลับแล้ว)',money2(v.taxable)));
+      const extraTax=pit(o.other+v.taxable)-pit(o.other),credit=Math.min(v.credit,extraTax);
+      out.push(line('เครดิตภาษีสหรัฐ (ต้องมีหลักฐาน)',money2(credit)),line('ภาษีที่ต้องจ่ายเพิ่มโดยประมาณ',money2(extraTax-credit)));
+    }
+    $('tsum').replaceChildren(...out);
+    $('tlist').replaceChildren(...[...list].reverse().map(t=>{
+      const row=el('div','line'),left=el('span','',`${t.date} ${t.type==='div'?`ปันผล ${t.sym} $${t.gross}`:t.type==='remit'?`แลกกลับ $${t.usd} @ ${t.fx}`:`${t.type==='buy'?'ซื้อ':'ขาย'} ${t.sym} ${t.qty} @ $${t.price}`}`);
+      left.append(el('small','amt',r.rows[t.id]||''));
+      const x=el('button','',armed===t.id?'ยืนยันลบ':'ลบ');x.style.width='auto';
+      x.onclick=()=>{if(armed!==t.id){armed=t.id;draw();return}extra.stk=extra.stk.filter(v=>v.id!==t.id);save()};
+      row.append(left,x);return row;
+    }));
+  }
+  const SHOW={buy:['sym','qty','price','fee'],sell:['sym','qty','price','fee'],div:['sym','gross','wht'],remit:['usd','mode']};
+  const fields=()=>{for(const k of ['sym','qty','price','fee','gross','wht','usd','mode'])$('t_'+k).parentNode.hidden=!SHOW[$('t_type').value].includes(k)};
+  $('t_type').onchange=fields;fields();$('t_date').value=today();
+  $('tsave').onclick=()=>{
+    const type=$('t_type').value,t={id:Date.now(),type,date:$('t_date').value,fx:n('t_fx')};
+    if(type==='remit')Object.assign(t,{usd:n('t_usd'),mode:$('t_mode').value});else if(type==='div')Object.assign(t,{sym:$('t_sym').value.trim().toUpperCase(),gross:n('t_gross'),wht:n('t_wht')});else Object.assign(t,{sym:$('t_sym').value.trim().toUpperCase(),qty:n('t_qty'),price:n('t_price'),fee:n('t_fee')});
+    if(!t.date||!(type==='remit'?t.usd>0&&t.fx>0:type==='div'?t.sym&&t.gross>t.wht:t.sym&&t.qty>0&&t.price>0)){$('msg').textContent='กรอกข้อมูลให้ครบ';return}
+    extra.stk=[...(extra.stk||[]),t];
+    for(const id of ['t_qty','t_price','t_fee','t_gross','t_wht','t_usd','t_fx'])$(id).value='';
+    save();$('msg').textContent='บันทึกแล้ว';
+  };
+  $('tfile').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    $('tocr').textContent='กำลังอ่านรูป…';
+    try{
+      const x=(await Tesseract.recognize(f,'eng+tha')).data.text.replace(/,/g,'');
+      const pick=re=>(x.match(re)||[])[1]||'';
+      $('t_sym').value=pick(/\b(TER)\b/)||$('t_sym').value;
+      $('t_qty').value=pick(/(\d+\.\d{4,})/);
+      $('t_price').value=pick(/(\d+\.\d{2,4})\s*USD/);
+      $('t_fx').value=pick(/\b((?:2[89]|3\d)\.\d{2,4})\b(?!\s*USD)/);
+      $('tocr').textContent='ตรวจทุกช่องกับรูปก่อนบันทึก รวมทั้งวันที่และค่าธรรมเนียม';
+    }catch(_){$('tocr').textContent='อ่านรูปไม่ได้ กรุณากรอกเอง'}
+    e.target.value='';
+  };
+  for(const k of ['other','draft']){
+    $('t_'+k).value=opt()[k]||'';
+    $('t_'+k).onchange=()=>{extra.taxopt={...opt(),[k]:k==='other'?n('t_other'):$('t_'+k).value};save()};
+  }
+  $('taxbtn').addEventListener('click',()=>{for(const k of ['other','draft'])$('t_'+k).value=opt()[k];draw()});
 })();
 </script>
 </body>
