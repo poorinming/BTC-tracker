@@ -100,21 +100,32 @@ nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
 nav button svg{width:24px;height:24px}
 nav .on{background:none;color:var(--acc);font-weight:600}
 nav [data-p=add] svg{width:44px;height:44px;margin-top:-22px;padding:10px;border-radius:50%;background:var(--acc);color:#231705;box-shadow:0 6px 14px -4px var(--acc)}
+body.hide #total,body.hide #tpl,body.hide #assets .line>div:last-child>b,body.hide #value,body.hide #pl,body.hide #held,body.hide #cost,body.hide #avg,body.hide #real,body.hide #list .end,body.hide #glist .line>span{font-size:0!important}
+body.hide #total::after,body.hide #tpl::after,body.hide #assets .line>div:last-child>b::after,body.hide #value::after,body.hide #pl::after,body.hide #held::after,body.hide #cost::after,body.hide #avg::after,body.hide #real::after,body.hide #list .end::after,body.hide #glist .line>span::after{content:'••••••';font-size:1.1rem;letter-spacing:2px}
+body.hide #pvd,body.hide #cthb,body.hide #cusd{-webkit-text-security:disc}
+#eye{width:40px;height:40px;padding:0;border:0;border-radius:50%;margin-right:6px}
+body.hide #eye{opacity:.45;text-decoration:line-through}
+body:has(#chart:not([hidden])) header .seg{visibility:hidden}
+#pbar{display:grid;place-items:center;width:170px;height:170px;border-radius:50%;margin:18px auto;position:relative;overflow:visible}
+#pbar::before{content:'';position:absolute;inset:26px;border-radius:50%;background:#1c1815}
+#pbar::after{content:attr(data-c);position:relative;white-space:pre;text-align:center;font-size:.85rem;font-weight:600}
+#method{margin:10px 0 0}#method button{flex:1;padding:6px 0;font-size:.8rem}
 </style>
 </head>
 <body>
 <main>
 <header><div class="brand"><span class="coin">₿</span><span>สมุดลงทุน</span></div>
-<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
+<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
 <div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="assets"></div></div>
 <div class="card perfcard"><small>ผลตอบแทนพอร์ตในช่วงที่เลือก</small>
 <b id="ret">–</b><small id="vs"></small>
+<div class="seg" id="method"><button data-v="twr">TWR</button><button data-v="mwr">MWR</button><button data-v="simple">Simple</button></div>
 <div id="perf"></div>
 <div class="seg" id="range"><button data-v="1">1M</button><button data-v="3">3M</button><button data-v="6">6M</button><button data-v="ytd">YTD</button><button data-v="12">1Y</button><button data-v="all">ทั้งหมด</button></div>
 <div id="legend"></div>
-<small id="pinfo"></small><small style="display:block">คิดแบบ time-weighted เป็น USD เฉพาะ BTC และทอง · ETF ไม่รวมปันผล · แตะชื่อเพื่อซ่อนหรือแสดงเส้น</small></div>
+<small id="pinfo"></small><small style="display:block">TWR ตัดผลของเงินเติมถอน · MWR (Modified Dietz) ถ่วงเวลาเงินลงทุน · Simple คือกำไรหารเงินต้น · คิดเป็น USD เฉพาะ BTC และทอง · ETF ไม่รวมปันผล · แตะชื่อเพื่อซ่อนหรือแสดงเส้น</small></div>
 
 
 
@@ -159,7 +170,7 @@ nav [data-p=add] svg{width:44px;height:44px;margin-top:-22px;padding:10px;border
 
 </div>
 <div id="chart" class="page" hidden>
-<div class="seg tfs" id="tf"><button data-v="1m">M1</button><button data-v="2m">M2</button><button data-v="3m">M3</button><button data-v="4m">M4</button><button data-v="5m">M5</button><button data-v="6m">M6</button><button data-v="10m">M10</button><button data-v="12m">M12</button><button data-v="15m">M15</button><button data-v="20m">M20</button><button data-v="30m">M30</button><button data-v="1h">H1</button><button data-v="4h">H4</button><button data-v="1d">D1</button><button data-v="1w">W1</button></div>
+<div class="seg" id="tf"><button data-v="1d">D</button><button data-v="1w">W</button><button data-v="1M">M</button></div>
 <div class="card" id="sum">เลือก indicator ด้านล่าง</div>
 <div class="card"><small id="cinfo">BTC/USDT · Binance</small><div id="priceBox" class="box"></div><small>RSI (14)</small><div id="rsiBox" class="box"></div></div>
 <div class="card"><b>เลือก indicator ยืนยัน</b><small style="display:block">เรียงตามอัตราถูกทางหลังผ่านไป 10 แท่ง · <span class="up">เขียว 55%+</span> · <span style="color:var(--acc)">ส้ม 45–54%</span> · <span class="down">แดง ต่ำกว่า 45%</span></small><div id="inds"></div></div>
@@ -257,6 +268,8 @@ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{
   [...b.parentNode.children].forEach(x=>{x.className=x===b?'on':'';$(x.dataset.sub).hidden=x!==b});
 });
+document.body.classList.toggle('hide',get('btc-hide')==='1');
+$('eye').onclick=()=>put('btc-hide',document.body.classList.toggle('hide')?'1':'');
 let toast;
 new MutationObserver(()=>{clearTimeout(toast);toast=setTimeout(()=>$('msg').textContent='',4000)}).observe($('msg'),{childList:true});
 function setPx(c,v,src){v=+v;if(v>0){px[c]=v;last[c]={t:Date.now(),src}}}
@@ -521,11 +534,11 @@ function divergences(c,r,w=5){
   return found.sort((x,y)=>x.b-y.b);
 }
 (()=>{
-  let tf=get('btc-tf')||'1h',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,picked=(get('btc-inds')||'div,trend,macd').split(',').filter(Boolean),data=[],mode=get('btc-dmode')||'swing',part=get('btc-src')||'wick';
+  let tf=['1d','1w','1M'].includes(get('btc-tf'))?get('btc-tf'):'1d',alerts=get('btc-alert')!=='off',ch=null,lines=[],seen=null,req=0,picked=(get('btc-inds')||'div,trend,macd').split(',').filter(Boolean),data=[],mode=get('btc-dmode')||'swing',part=get('btc-src')||'wick';
   const seg=(id,v)=>[...$(id).children].forEach(b=>b.className=b.dataset.v===v?'on':'');
   const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   function make(){
-    const L=LightweightCharts,opt={autoSize:true,timeScale:{timeVisible:true},rightPriceScale:{minimumWidth:72},handleScroll:{vertTouchDrag:false}};
+    const L=LightweightCharts,opt={autoSize:true,timeScale:{timeVisible:false},rightPriceScale:{minimumWidth:72},handleScroll:{vertTouchDrag:false}};
     const a=L.createChart($('priceBox'),opt),b=L.createChart($('rsiBox'),opt);
     const candle=a.addCandlestickSeries(),rsi=b.addLineSeries({color:'#f7931a',lineWidth:2});
     for(const price of [30,70])rsi.createPriceLine({price,color:'#888',lineStyle:2});
@@ -585,7 +598,7 @@ function divergences(c,r,w=5){
     if(fit)ch.a.timeScale().setVisibleLogicalRange({from:data.length-80,to:data.length+3});
   }
   const UNIT={m:6e4,h:36e5,d:864e5,w:6048e5};
-  const ms=v=>parseInt(v)*UNIT[v.slice(-1)];
+  const ms=v=>v==='1M'?31*864e5:parseInt(v)*UNIT[v.slice(-1)];
   // Binance ไม่มี M2 M4 M6 M10 M12 M20 จึงรวมจากแท่งเล็กกว่า
   const BASE={'2m':'1m','4m':'1m','6m':'3m','10m':'5m','12m':'3m','20m':'5m'};
   let loaded='',dirty=false,off=0;
@@ -613,8 +626,9 @@ function divergences(c,r,w=5){
     let k=data.at(-1);
     const p=ms(tf),start=(k.time+off)*1000;
     if(T<start)return;
-    if(T>=start+p){
-      k={time:(start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price,v:q};
+    const d=new Date(start),end=tf==='1M'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1):start+p;
+    if(T>=end){
+      k={time:(tf==='1M'?end:start+Math.floor((T-start)/p)*p)/1000-off,open:price,high:price,low:price,close:price,v:q};
       data.push(k);draw();return;
     }
     k.high=Math.max(k.high,price);k.low=Math.min(k.low,price);k.close=price;k.v+=q;dirty=true;
@@ -667,7 +681,11 @@ function divergences(c,r,w=5){
     const cost=b.cost+g.cost,pl=rows[0][3]+rows[1][3]-cost;
     $('tpl').textContent=ok&&cost?`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`:'';
     $('tpl').className=pl>=0?'up':'down';
-    $('pbar').replaceChildren(...rows.map(r=>{const i=el('i');i.style.cssText=`width:${total?(r[3]||0)/total*100:0}%;background:${COL[r[0]]}`;return i}));
+    let acc=0;
+    const parts=rows.map(r=>{const a=acc;acc+=total?(r[3]||0)/total*100:0;return `${COL[r[0]]} ${a}% ${acc}%`});
+    $('pbar').style.background=total?`conic-gradient(${parts.join(',')})`:'#8884';
+    const top=[...rows].sort((a,b)=>(b[3]||0)-(a[3]||0))[0];
+    $('pbar').dataset.c=total?`${top[1].length>12?top[0]:top[1]}\n${((top[3]||0)/total*100).toFixed(1)}%`:'';
     $('assets').replaceChildren(...rows.map(([id,name,qty,v,c])=>{
       const row=el('div','line'),l=el('div'),r=el('div');
       const dot=el('span','','● ');dot.style.color=COL[id];
@@ -692,7 +710,7 @@ function divergences(c,r,w=5){
     try{gold=(await(await fetch('https://api.gold-api.com/price/XAU')).json()).price}
     catch(e){try{gold=+(await(await fetch('https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT')).json()).price}catch(_){}}
   }
-  let data=null,range=get('btc-range')||'all',hidden=new Set();
+  let data=null,method=get('btc-method')||'twr',range=get('btc-range')||'all',hidden=new Set();
   const sign=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
   function draw(){
     if(!data)return;
@@ -700,18 +718,32 @@ function divergences(c,r,w=5){
     ch=ch||LightweightCharts.createChart($('perf'),{autoSize:true,handleScroll:false,handleScale:false,rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false},localization:{priceFormatter:v=>v.toFixed(1)+'%'}});
     ch.applyOptions({layout:{background:{color:c('--card')},textColor:c('--mute'),attributionLogo:true},grid:{vertLines:{visible:false},horzLines:{color:c('--line')}}});
     Object.values(lines).forEach(l=>ch.removeSeries(l));lines={};
-    const end=data.port.at(-1)[0],from=new Date(end);
+    const days=data.days,from=new Date(days.at(-1));
     if(range==='ytd')from.setUTCMonth(0,1);else if(range!=='all')from.setUTCMonth(from.getUTCMonth()-range);
     const start=range==='all'?'':from.toISOString().slice(0,10),view={};
-    for(const [n,arr] of Object.entries(data)){
-      const i=Math.max(0,arr.findLastIndex(x=>x[0]<=start)),part=arr.slice(i);
-      if(part.length)view[n]=part.map(x=>({time:x[0],value:(x[1]/part[0][1]-1)*100}));
+    const i0=days.findLastIndex(d=>d<=start);
+    for(const n of Object.keys(data.val)){
+      const V=data.val[n],P=data.price[n],V0=i0<0?0:V[i0];
+      const base=n==='port'?(i0<0?1:data.level[i0]):P[Math.max(0,i0)];
+      let net=0,buys=0,sumK=0;const out=[];
+      for(let k=i0+1;k<days.length;k++){
+        net+=data.net[k];buys+=data.buy[k];sumK+=data.net[k]*k;
+        let y=null;
+        if(method==='twr')y=n==='port'?data.level[k]/base-1:base?P[k]/base-1:null;
+        else{
+          const den=method==='simple'?V0+buys:V0+((k+1)*net-sumK)/(k-i0);
+          if(den>0)y=(V[k]-V0-net)/den;
+        }
+        if(y!==null&&Number.isFinite(y))out.push({time:days[k],value:y*100});
+      }
+      if(out.length)view[n]=out;
     }
+    if(!view.port)return;
     const meta=n=>BENCH.find(x=>x[0]==n)||[n,'พอร์ตของฉัน','#f7931a'];
     for(const n of Object.keys(view).reverse()){
       if(hidden.has(n))continue;
       const color=meta(n)[2],base={priceLineVisible:false,lastValueVisible:n==='port'};
-      lines[n]=n==='port'?ch.addAreaSeries({...base,lineColor:color,lineWidth:3,topColor:color+'55',bottomColor:color+'00'}):ch.addLineSeries({...base,color,lineWidth:1});
+      lines[n]=ch.addLineSeries({...base,color,lineWidth:2});
       lines[n].setData(view[n]);
       if(n==='port')lines[n].createPriceLine({price:0,color:c('--mute'),lineStyle:2,axisLabelVisible:false});
     }
@@ -727,8 +759,10 @@ function divergences(c,r,w=5){
       return b;
     }));
     [...$('range').children].forEach(b=>b.className=b.dataset.v===range?'on':'');
+    [...$('method').children].forEach(b=>b.className=b.dataset.v===method?'on':'');
   }
   [...$('range').children].forEach(b=>b.onclick=()=>{range=b.dataset.v;put('btc-range',range);draw()});
+  [...$('method').children].forEach(b=>{b.className=b.dataset.v===method?'on':'';b.onclick=()=>{method=b.dataset.v;put('btc-method',method);draw()}});
   async function perf(){
     if($('port').hidden||loading||Date.now()-loadedAt<36e5)return;
     const all=[...tx.map(t=>({...t,a:'BTC'})),...extra.gold.map(t=>({...t,a:'GOLD'}))].sort((a,b)=>a.date.localeCompare(b.date));
@@ -744,21 +778,25 @@ function divergences(c,r,w=5){
       const at=(sym,d)=>{let v=null;for(const [x,c] of series[sym]){if(x>d)break;v=c}return v};
       const days=series.BTC.map(x=>x[0]).filter(d=>d>=all[0].date);
       const names=['port',...BENCH.map(x=>x[0]).filter(x=>series[x])];
-      const idx=Object.fromEntries(names.map(n=>[n,[]]));
+      const res={days:[],buy:[],net:[],level:[],val:{},price:{}},units={};
+      for(const n of names){res.val[n]=[];res.price[n]=[];units[n]=0}
       let prev=0,level=1,last='';
       for(const d of days){
         let v=0,buy=0,sell=0;
         for(const t of all){
           if(t.date>d)break;
           const q=t.btc??t.oz;v+=(t.type=='buy'?q:-q)*at(t.a,d);
-          if(t.date>last){if(t.type=='buy')buy+=t.USD;else if(t.type=='sell')sell+=t.USD}
+          if(t.date>last&&t.type!=='fee'){
+            if(t.type=='buy')buy+=t.USD;else sell+=t.USD;
+            for(const n of names.slice(1)){const c=at(n,t.date);if(c)units[n]+=(t.type=='buy'?1:-1)*t.USD/c}
+          }
         }
         if(prev+buy>0)level*=(v+sell)/(prev+buy);
         prev=v;last=d;
-        idx.port.push([d,level]);
-        for(const n of names.slice(1)){const c=at(n,d);if(c)idx[n].push([d,c])}
+        res.days.push(d);res.buy.push(buy);res.net.push(buy-sell);res.level.push(level);
+        for(const n of names){const c=n==='port'?0:at(n,d);res.price[n].push(c);res.val[n].push(n==='port'?v:units[n]*c)}
       }
-      data=idx;$('pinfo').textContent=note;loadedAt=Date.now();draw();
+      data=res;$('pinfo').textContent=note;loadedAt=Date.now();draw();
     }catch(e){$('pinfo').textContent='โหลดกราฟไม่ได้ ลองใหม่อีกครั้ง'}
     loading=false;
   }
