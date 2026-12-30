@@ -110,6 +110,10 @@ body:has(#chart:not([hidden])) header .seg{visibility:hidden}
 #pbar::before{content:'';position:absolute;inset:26px;border-radius:50%;background:#1c1815}
 #pbar::after{content:attr(data-c);position:relative;white-space:pre;text-align:center;font-size:.85rem;font-weight:600}
 #method{margin:10px 0 0}#method button{flex:1;padding:6px 0;font-size:.8rem}
+#plegend{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-bottom:14px}
+#plegend div{display:flex;justify-content:space-between;font-size:.9rem}
+#plegend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+body.hide .qty{font-size:0!important}body.hide .qty::after{content:'••••';font-size:.85rem}
 </style>
 </head>
 <body>
@@ -118,7 +122,7 @@ body:has(#chart:not([hidden])) header .seg{visibility:hidden}
 <div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
-<div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="assets"></div></div>
+<div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="plegend"></div><div id="assets"></div></div>
 <div class="card perfcard"><small>ผลตอบแทนพอร์ตในช่วงที่เลือก</small>
 <b id="ret">–</b><small id="vs"></small>
 <div class="seg" id="method"><button data-v="twr">TWR</button><button data-v="mwr">MWR</button><button data-v="simple">Simple</button></div>
@@ -684,13 +688,17 @@ function divergences(c,r,w=5){
     let acc=0;
     const parts=rows.map(r=>{const a=acc;acc+=total?(r[3]||0)/total*100:0;return `${COL[r[0]]} ${a}% ${acc}%`});
     $('pbar').style.background=total?`conic-gradient(${parts.join(',')})`:'#8884';
-    const top=[...rows].sort((a,b)=>(b[3]||0)-(a[3]||0))[0];
-    $('pbar').dataset.c=total?`${top[1].length>12?top[0]:top[1]}\n${((top[3]||0)/total*100).toFixed(1)}%`:'';
+    $('pbar').dataset.c='สัดส่วน';
+    $('plegend').replaceChildren(...rows.map(r=>{
+      const i=el('span','',`${r[0]==='CASH'?'เงินสด':r[0]==='GOLD'?'ทองคำ':r[0]}`),b=el('b','',total?((r[3]||0)/total*100).toFixed(1)+'%':'–'),row=el('div');
+      i.style.setProperty('--c',COL[r[0]]);row.append(i,b);return row;
+    }));
     $('assets').replaceChildren(...rows.map(([id,name,qty,v,c])=>{
       const row=el('div','line'),l=el('div'),r=el('div');
       const dot=el('span','','● ');dot.style.color=COL[id];
       const title=el('b');title.append(dot,name);
-      l.append(title,el('small','',`${qty}${qty?' · ':''}${total?((v||0)/total*100).toFixed(1):0}%`));
+      const info=el('small');info.append(el('span','qty',qty),`${qty?' · ':''}${total?((v||0)/total*100).toFixed(1):0}%`);
+      l.append(title,info);
       r.append(el('b','',v===null?'–':money(v)));
       if(c&&v!==null)r.append(el('small',v>=c?'up':'down',`${v>=c?'+':''}${((v-c)/c*100).toFixed(2)}%`));
       row.append(l,r);return row;
