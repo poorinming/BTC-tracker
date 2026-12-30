@@ -114,6 +114,9 @@ body:has(#chart:not([hidden])) header .seg{visibility:hidden}
 #plegend div{display:flex;justify-content:space-between;font-size:.9rem}
 #plegend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
 body.hide .qty{font-size:0!important}body.hide .qty::after{content:'••••';font-size:.85rem}
+body.hide .amt{font-size:0!important}body.hide .amt::after{content:'••••••';font-size:1rem}
+body.hide #gchart{filter:blur(10px)}
+.big{display:block;font-size:1.8rem}
 </style>
 </head>
 <body>
@@ -184,6 +187,10 @@ body.hide .qty{font-size:0!important}body.hide .qty::after{content:'••••
 <small>ส่วนที่ใช้เทียบ</small><div class="seg" id="src"><button data-v="wick">ไส้เทียน</button><button data-v="body">เนื้อเทียน</button></div>
 <div id="div"></div></details>
 </div>
+<div id="goal" class="page" hidden><h2>เป้าหมายเกษียณ</h2>
+<div class="card" id="gnow"></div><div class="card" id="gend"></div>
+<div class="card"><b>เส้นทางถึงวันเกษียณ</b><small style="display:block"><span style="color:#3b82f6">● ตามแผน</span> · <span style="color:var(--acc)">● จากยอดจริงวันนี้</span> · ล้านบาท แกนปีปฏิทิน ค.ศ.</small><div id="gchart" style="height:230px"></div></div>
+<details class="card"><summary>ปรับแผน</summary><label>ออมต่อเดือน (บาท)<input id="g_m" inputmode="decimal"></label><label>อายุที่เริ่มออม<input id="g_a" inputmode="decimal"></label><label>อายุเกษียณ<input id="g_R" inputmode="decimal"></label><label>ใช้เงินถึงอายุ<input id="g_E" inputmode="decimal"></label><label>ผลตอบแทนต่อปี (%)<input id="g_r" inputmode="decimal"></label><label>เงินเฟ้อต่อปี (%)<input id="g_inf" inputmode="decimal"></label><label>ใช้ต่อเดือนหลังเกษียณ (บาท ค่าเงินวันนี้)<input id="g_spend" inputmode="decimal"></label><label>เดือนแรกที่ออม<input id="g_start" type="month"></label></details></div>
 <div id="set" class="page" hidden>
 <h2>ตั้งค่า</h2>
 <div class="card"><b>บัญชี</b><small id="who" style="display:block">ยังไม่ได้ตั้งค่าคลาวด์</small>
@@ -198,7 +205,7 @@ body.hide .qty{font-size:0!important}body.hide .qty::after{content:'••••
 </div>
 <div id="msg" role="status"></div>
 </main>
-<nav><button data-p="port" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3.5V9h5.5A9 9 0 0 0 15 3.5"/></svg><span>พอร์ต</span></button><button data-p="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h6a3.5 3.5 0 0 1 0 7H8zm0 7h7a3.5 3.5 0 0 1 0 7H8zM10 3v2m3-2v2m-3 14v2m3-2v2"/></svg><span>BTC</span></button><button data-p="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>เพิ่ม</span></button><button data-p="chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M4 8h4v7H4zM17 3v17M15 6h4v8h-4z"/></svg><span>กราฟ</span></button><button data-p="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg><span>ประวัติ</span></button></nav>
+<nav><button data-p="port" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3.5V9h5.5A9 9 0 0 0 15 3.5"/></svg><span>พอร์ต</span></button><button data-p="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h6a3.5 3.5 0 0 1 0 7H8zm0 7h7a3.5 3.5 0 0 1 0 7H8zM10 3v2m3-2v2m-3 14v2m3-2v2"/></svg><span>BTC</span></button><button data-p="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>เพิ่ม</span></button><button data-p="chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M4 8h4v7H4zM17 3v17M15 6h4v8h-4z"/></svg><span>กราฟ</span></button><button data-p="goal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>เป้าหมาย</span></button><button data-p="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg><span>ประวัติ</span></button></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="firebase-config.js"></script>
@@ -682,6 +689,7 @@ function divergences(c,r,w=5){
       ['CASH','เงินสด','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
     const ok=rows.every(r=>r[3]!==null),total=rows.reduce((a,r)=>a+(r[3]||0),0);
     $('total').textContent=ok?money(total):'กำลังโหลดราคา…';
+    window.assetTHB=ok?(cur==='USD'?(fx?total*fx:null):total):null;
     const cost=b.cost+g.cost,pl=rows[0][3]+rows[1][3]-cost;
     $('tpl').textContent=ok&&cost?`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`:'';
     $('tpl').className=pl>=0?'up':'down';
@@ -829,8 +837,72 @@ function divergences(c,r,w=5){
   $('tdkey').onchange=()=>{put('btc-tdkey',$('tdkey').value.trim());loadedAt=0};
   document.querySelector('nav [data-p=port]').addEventListener('click',()=>{show();perf()});
   goldPrice();setInterval(goldPrice,30000);
-  show();setInterval(()=>{if(!$('port').hidden)show()},1000);
+  show();setInterval(()=>{if(!$('port').hidden||!$('goal').hidden)show()},1000);
   setTimeout(perf,2000);setInterval(perf,60000);
+})();
+</script>
+<script>
+function plan(g){
+  const r=g.r/100,f=g.inf/100,n=g.R-g.a,T=g.E-g.R,spend=g.spend*(1+f)**n;
+  return {
+    end:r?12*g.m*((1+r)**n-1)/r:12*g.m*n,
+    need:Math.abs(r-f)<1e-9?12*spend*T:12*spend*(1-((1+f)/(1+r))**T)/(r-f)*(1+r),
+    spend,deflate:(1+f)**n
+  };
+}
+(()=>{
+  const DEF={m:2500,a:24,R:60,E:80,r:10,inf:3,spend:20000,start:'2026-03'};
+  let ch=null,lines=[],key='';
+  const goal=()=>({...DEF,...extra.goal});
+  const el=(t,cls,text)=>Object.assign(document.createElement(t),{className:cls||'',textContent:text||''});
+  const baht=v=>'฿'+Math.round(v).toLocaleString('en-US');
+  const line=(name,value,cls)=>{const d=el('div','line');d.append(el('span','',name),el('b','amt '+(cls||''),value));return d};
+  function draw(){
+    if($('goal').hidden)return;
+    const g=goal(),have=window.assetTHB,p=plan(g);
+    if(!(g.R>g.a&&g.E>g.R&&g.r>=0)){$('gnow').textContent='ตรวจอายุและผลตอบแทนในแผนอีกครั้ง';return}
+    const [y,mo]=g.start.split('-').map(Number),d=new Date();
+    const k=Math.max(0,(d.getFullYear()-y)*12+d.getMonth()+1-mo+(d.getDate()>=25?1:0));
+    const rm=(1+g.r/100)**(1/12)-1,paid=g.m*k,target=rm?g.m*((1+rm)**k-1)/rm:paid;
+    const gap=have==null?null:have-target;
+    $('gnow').replaceChildren(el('small','',`ความคืบหน้าวันนี้ · ออมมาแล้ว ${k} เดือน`),
+      el('b','big amt '+(gap>=0?'up':'down'),gap==null?'กำลังโหลด…':(gap>=0?'นำหน้า ':'ตามหลัง ')+baht(Math.abs(gap))),
+      line('มีอยู่จริง (ทุกสินทรัพย์)',have==null?'–':baht(have)),
+      line('เงินต้นตามแผน',baht(paid)),
+      line(`ควรมี (รวมผลตอบแทน ${g.r}%)`,baht(target)),
+      line('เทียบกับควรมี',have!=null&&target?(gap/target*100).toFixed(1)+'%':'–',gap>=0?'up':'down'));
+    const sur=p.end-p.need;
+    const rows=[6,8,10].filter(x=>x!==g.r).concat(g.r).sort((a,b)=>a-b).map(x=>{const q=plan({...g,r:x});return line(`ผลตอบแทน ${x}%: เหลือ/ขาด`,(q.end>=q.need?'+':'−')+baht(Math.abs(q.end-q.need)),q.end>=q.need?'up':'down')});
+    $('gend').replaceChildren(el('small','',`ตอนอายุ ${g.R} (ตามแผน)`),el('b','big amt',baht(p.end)),
+      el('small','',`ค่าเงินวันนี้ประมาณ ${baht(p.end/p.deflate)}`),
+      line(`ต้องมี (ใช้ถึงอายุ ${g.E})`,baht(p.need)),
+      line('ใช้ต่อเดือน ณ ตอนนั้น',baht(p.spend)),
+      line(sur>=0?'เงินเหลือ':'เงินขาด',baht(Math.abs(sur)),sur>=0?'up':'down'),...rows);
+    const id=JSON.stringify(g)+Math.round((have||0)/1000)+document.documentElement.dataset.theme;
+    if(id===key&&ch)return;key=id;
+    const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    ch=ch||LightweightCharts.createChart($('gchart'),{autoSize:true,handleScroll:false,handleScale:false,localization:{priceFormatter:v=>v.toFixed(1)}});
+    ch.applyOptions({layout:{background:{color:css('--card')},textColor:css('--mute')},grid:{vertLines:{visible:false},horzLines:{color:css('--line')}}});
+    lines.forEach(l=>ch.removeSeries(l));
+    const r=g.r/100,n=g.R-g.a,now=Math.min(n,k/12);
+    const grow=t=>r?12*g.m*((1+r)**t-1)/r:12*g.m*t;
+    const path=(color,from,fn)=>{
+      const l=ch.addLineSeries({color,lineWidth:2,priceLineVisible:false});
+      const pts=[];for(let t=from;t<=n;t++)pts.push({time:`${y+t}-01-01`,value:fn(t)/1e6});
+      l.setData(pts);return l;
+    };
+    lines=[path('#3b82f6',0,grow)];
+    if(have!=null){const t0=Math.floor(now);lines.push(path(css('--acc'),t0,t=>t===t0?have:have*(1+r)**(t-now)+grow(t-now)))}
+    ch.timeScale().fitContent();
+  }
+  const fill=()=>{const g=goal();for(const k in DEF)if(document.activeElement!==$('g_'+k))$('g_'+k).value=g[k]};
+  for(const k in DEF)$('g_'+k).onchange=()=>{
+    const v=k==='start'?$('g_'+k).value:parseFloat($('g_'+k).value.replace(/,/g,''));
+    if(v===''||Number.isNaN(v)){fill();return}
+    extra.goal={...goal(),[k]:v};put('btc-extra',pack());put('btc-dirty','1');push();draw();
+  };
+  document.querySelector('nav [data-p=goal]').addEventListener('click',()=>{fill();draw()});
+  setInterval(draw,2000);
 })();
 </script>
 </body>
