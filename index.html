@@ -743,7 +743,7 @@ function divergences(c,r,w=5){
   function pie(rows){
     [...$('ptab').children].forEach(b=>b.className=b.dataset.v===ptab?'on':'');
     const [title,val]=PIE[ptab];
-    const parts=rows.map(r=>({id:r[0],name:r[0].startsWith('S:')?r[1]:r[0]==='GOLD'?'ทองคำ':r[0]==='CASH'?'เงินสด':r[0],v:val(r)||0})).filter(x=>x.v>0.005).sort((a,b)=>b.v-a.v);
+    const parts=rows.map(r=>({id:r[0],name:r[0].startsWith('S:')?r[1]:r[0]==='GOLD'?'Gold':r[0]==='CASH'?'Cash':r[0],v:val(r)||0})).filter(x=>x.v>0.005).sort((a,b)=>b.v-a.v);
     const total=parts.reduce((a,x)=>a+x.v,0),hide=document.body.classList.contains('hide');
     const short=(cur==='THB'?'฿':'$')+(total>=1e6?(total/1e6).toFixed(2)+'M':total>=1e3?(total/1e3).toFixed(2)+'k':total.toFixed(2));
     const key=JSON.stringify([ptab,short,hide,parts.map(x=>[x.id,(x.v/total*100).toFixed(1)])]);
@@ -776,10 +776,10 @@ function divergences(c,r,w=5){
     const cash=cur=='THB'?extra.cash.THB+(fx?extra.cash.USD*fx:0):extra.cash.USD+(fx?extra.cash.THB/fx:0);
     const rows=[
       ['BTC','Bitcoin',b.q.toFixed(8)+' BTC',px[cur]?b.q*px[cur]:b.q?null:0,b.cost],
-      ['GOLD','ทองคำ',g.q.toFixed(4)+' oz',gp?g.q*gp:g.q?null:0,g.cost],
+      ['GOLD','Gold',g.q.toFixed(4)+' oz',gp?g.q*gp:g.q?null:0,g.cost],
       ...stocks(),
-      ['PVD','กองทุนสำรองเลี้ยงชีพ','',cur=='THB'?extra.pvd||0:fx?(extra.pvd||0)/fx:extra.pvd?null:0,null],
-      ['CASH','เงินสด','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
+      ['PVD','Provident Fund','',cur=='THB'?extra.pvd||0:fx?(extra.pvd||0)/fx:extra.pvd?null:0,null],
+      ['CASH','Cash','',fx||!(cur=='THB'?extra.cash.USD:extra.cash.THB)?cash:null,null]];
     const ok=rows.every(r=>r[3]!==null),total=rows.reduce((a,r)=>a+(r[3]||0),0);
     $('total').textContent=ok?money(total):'กำลังโหลดราคา…';
     window.assetTHB=ok?(cur==='USD'?(fx?total*fx:null):total):null;
