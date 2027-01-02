@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>สมุดลงทุน</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<title>Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f7f5f2;--card:#fff;--ink:#1c1917;--mute:#78716c;--line:#e9e4dd;--acc:#f7931a;--up:#07875a;--down:#d1344f}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0e0d;--card:#1c1a18;--ink:#f7f3ee;--mute:#a8a099;--line:#302c28;--up:#48d39f;--down:#ff7a8f}}
@@ -16,7 +16,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans Thai',system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 0;font-variant-numeric:tabular-nums}
 main{max-width:480px;margin:auto;padding:28px 0 calc(96px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:600}
-.brand{display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;flex:none;stroke:none}
+.wordmark{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:700;font-size:1.05rem;letter-spacing:.08em;white-space:nowrap}
+header{gap:4px}header>button{flex:none;width:36px!important;height:36px!important;margin:0!important}header .seg{flex:none;margin-right:2px}header .seg button{padding:4px 11px;font-size:.95rem}
+@media(max-width:374px){header .seg button{padding:4px 7px}header>button{width:32px!important;height:32px!important}.wordmark{letter-spacing:.03em!important}}
+.brand{gap:8px!important;min-width:0}.logo{width:30px!important;height:30px!important}.wordmark{font-size:1rem!important;letter-spacing:.06em!important}
 .coin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;font-size:1.3rem}
 small{color:var(--mute)}
 button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;min-width:0}
@@ -125,18 +130,18 @@ body.hide #gchart{filter:blur(10px)}
 </head>
 <body>
 <main>
-<header><div class="brand"><span class="coin">₿</span><span>สมุดลงทุน</span></div>
-<div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button data-p="tax" id="taxbtn" aria-label="ภาษี">🧾</button><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
+<header><div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#f7931a"/><rect x="7.5" y="17" width="4" height="8" rx="1.5" fill="#231705"/><rect x="14" y="12.5" width="4" height="12.5" rx="1.5" fill="#231705"/><rect x="20.5" y="8" width="4" height="17" rx="1.5" fill="#231705"/></svg><span class="wordmark">PORTFOLIO</span></div>
+<div class="seg"><button id="bTHB" aria-label="แสดงเป็นบาท">฿</button><button id="bUSD" aria-label="แสดงเป็นดอลลาร์">$</button></div><button data-p="tax" id="taxbtn" aria-label="ภาษี">🧾</button><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
 <div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div class="seg" id="ptab"><button data-v="value">Market Value</button><button data-v="cost">Cost</button><button data-v="gain">Gain</button><button data-v="loss">Loss</button></div><div id="pie"></div><div id="assets"></div></div>
-<div class="card perfcard"><small>ผลตอบแทนพอร์ตในช่วงที่เลือก</small>
+<div class="card perfcard"><small>ผลตอบแทนพอร์ต</small>
 <b id="ret">–</b><small id="vs"></small>
 <div class="seg" id="method"><button data-v="twr">TWR</button><button data-v="mwr">MWR</button><button data-v="simple">Simple</button></div>
 <div id="perf"></div>
 <div class="seg" id="range"><button data-v="1">1M</button><button data-v="3">3M</button><button data-v="6">6M</button><button data-v="ytd">YTD</button><button data-v="12">1Y</button><button data-v="all">ทั้งหมด</button></div>
 <div id="legend"></div>
-<small id="pinfo"></small><small style="display:block">TWR ตัดผลของเงินเติมถอน · MWR (Modified Dietz) ถ่วงเวลาเงินลงทุน · Simple คือกำไรหารเงินต้น · คิดเป็น USD เฉพาะ BTC และทอง · ETF ไม่รวมปันผล · แตะชื่อเพื่อซ่อนหรือแสดงเส้น</small></div>
+<small id="pinfo"></small></div>
 
 
 
@@ -358,7 +363,7 @@ function run(){
 run();
 const c=document.createElement('canvas');c.width=c.height=180;
 const g=c.getContext('2d');g.fillStyle='#f7931a';g.fillRect(0,0,180,180);
-g.fillStyle='#fff';g.font='bold 130px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('₿',90,96);
+g.fillStyle='#231705';for(const [x,y] of [[40,96],[77,70],[114,44]]){g.beginPath();g.roundRect(x,y,26,140-y,8);g.fill()}
 for(const rel of ['apple-touch-icon','icon'])document.head.append(Object.assign(document.createElement('link'),{rel,href:c.toDataURL()}));
 
 $('bTHB').onclick=()=>{cur='THB';render()};$('bUSD').onclick=()=>{cur='USD';render()};
