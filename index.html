@@ -118,6 +118,9 @@ body.hide .amt{font-size:0!important}body.hide .amt::after{content:'••••
 body.hide #gchart{filter:blur(10px)}
 .big{display:block;font-size:1.8rem}
 #taxbtn{width:40px;height:40px;padding:0;border:0;border-radius:50%;margin-right:4px}#taxbtn.on{background:var(--acc)}
+#ptab{background:#ffffff14;margin-top:16px}#ptab button{flex:1;color:#a89d90;padding:6px 0;font-size:.75rem}
+#ptab .on{background:#ffffff26;color:#fff8ee}
+#pie{margin:6px -10px 10px}#pie svg{display:block;width:100%;height:auto;fill:initial;stroke:none}#pie text{font-family:'IBM Plex Sans Thai',system-ui,sans-serif}
 </style>
 </head>
 <body>
@@ -126,7 +129,7 @@ body.hide #gchart{filter:blur(10px)}
 <div class="seg"><button id="bTHB">THB</button><button id="bUSD">USD</button></div><button data-p="tax" id="taxbtn" aria-label="ภาษี">🧾</button><button id="eye" aria-label="ซ่อนหรือแสดงยอดเงิน">👁</button><button data-p="set" id="gear" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5"/></svg></button></header>
 
 <div id="port" class="page">
-<div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div id="pbar"></div><div id="plegend"></div><div id="assets"></div></div>
+<div class="card"><small>มูลค่าทรัพย์สินรวม</small><b id="total">–</b><b id="tpl"></b><div class="seg" id="ptab"><button data-v="value">Market Value</button><button data-v="cost">Cost</button><button data-v="gain">Gain</button><button data-v="loss">Loss</button></div><div id="pie"></div><div id="assets"></div></div>
 <div class="card perfcard"><small>ผลตอบแทนพอร์ตในช่วงที่เลือก</small>
 <b id="ret">–</b><small id="vs"></small>
 <div class="seg" id="method"><button data-v="twr">TWR</button><button data-v="mwr">MWR</button><button data-v="simple">Simple</button></div>
@@ -702,7 +705,7 @@ function divergences(c,r,w=5){
   const OZ=31.1034768,COL={BTC:'#f7931a',GOLD:'#d4af37',CASH:'#2f9e6f',PVD:'#6366f1'};
   const BENCH=[['SPY','S&P500','#3b82f6'],['QQQ','Nasdaq100','#a855f7'],['VT','VT','#14b8a6']];
   let gold=null,ch=null,lines={},loading=false,loadedAt=0,armedId=0,quote={};
-  const PAL=['#ef4444','#06b6d4','#ec4899','#84cc16','#8b5cf6'];
+  const PAL=['#ef4444','#06b6d4','#ec4899','#84cc16','#c084fc','#3b82f6','#fb7185','#a3a3a3','#eab308','#2dd4bf'];
   function stocks(){
     return Object.entries(taxCalc(extra.stk||[],false).lots).map(([sym,l],i)=>{
       const q=l.reduce((a,x)=>a+x.q,0),usd=l.reduce((a,x)=>a+x.q*x.u,0);
@@ -730,6 +733,39 @@ function divergences(c,r,w=5){
     });
     return {q,cost:q>1e-9?cost:0};
   }
+  let ptab='value',pieKey='';
+  const PIE={value:['Market Value',r=>r[3]],cost:['Cost',r=>r[4]],gain:['Gain',r=>r[4]===null||r[3]===null?0:r[3]-r[4]],loss:['Loss',r=>r[4]===null||r[3]===null?0:r[4]-r[3]]};
+  function pie(rows){
+    [...$('ptab').children].forEach(b=>b.className=b.dataset.v===ptab?'on':'');
+    const [title,val]=PIE[ptab];
+    const parts=rows.map(r=>({id:r[0],name:r[0].startsWith('S:')?r[1]:r[0]==='GOLD'?'ทองคำ':r[0]==='CASH'?'เงินสด':r[0],v:val(r)||0})).filter(x=>x.v>0.005).sort((a,b)=>b.v-a.v);
+    const total=parts.reduce((a,x)=>a+x.v,0),hide=document.body.classList.contains('hide');
+    const short=(cur==='THB'?'฿':'$')+(total>=1e6?(total/1e6).toFixed(2)+'M':total>=1e3?(total/1e3).toFixed(2)+'k':total.toFixed(2));
+    const key=JSON.stringify([ptab,short,hide,parts.map(x=>[x.id,(x.v/total*100).toFixed(1)])]);
+    if(key===pieKey)return;pieKey=key;
+    const pt=(a,r)=>[180+r*Math.sin(a),130-r*Math.cos(a)];
+    let a=0,out='';
+    const labels=parts.map(x=>{
+      const f=x.v/total,b=a+Math.min(f,.9999)*2*Math.PI,big=f>.5?1:0,mid=(a+b)/2;
+      out+=`<path d="M${pt(a,80)}A80 80 0 ${big} 1 ${pt(b,80)}L${pt(b,54)}A54 54 0 ${big} 0 ${pt(a,54)}Z" fill="${COL[x.id]}"/>`;
+      a=b;
+      const name=x.name.length>8?x.name.slice(0,7)+'…':x.name;
+      return {mid,right:Math.sin(mid)>=0,y:pt(mid,96)[1],name:name.replace(/[<>&]/g,''),pct:(f*100).toFixed(f<.1?1:0)};
+    });
+    for(const right of [true,false]){
+      const side=labels.filter(l=>l.right===right).sort((m,n)=>m.y-n.y);
+      side.forEach((l,i)=>l.y=Math.max(l.y,i?side[i-1].y+19:12));
+      for(let i=side.length-1,max=248;i>=0;i--){side[i].y=Math.min(side[i].y,max);max=side[i].y-19}
+      for(const l of side){
+        const x=right?272:88;
+        out+=`<polyline points="${pt(l.mid,81)} ${pt(l.mid,90)} ${x},${l.y}" fill="none" stroke="#ffffff40"/><text x="${right?x+4:x-4}" y="${l.y+4}" text-anchor="${right?'start':'end'}" font-size="11.5" fill="#fff8ee">${l.name} <tspan fill="#a89d90">${l.pct}%</tspan></text>`;
+      }
+    }
+    if(!total)out='<circle cx="180" cy="130" r="67" fill="none" stroke="#ffffff1f" stroke-width="26"/>';
+    out+=`<text x="180" y="124" text-anchor="middle" font-size="11" fill="#a89d90">${title}</text><text x="180" y="144" text-anchor="middle" font-size="17" font-weight="600" fill="#fff8ee">${hide?'••••':short}</text>`;
+    $('pie').innerHTML=`<svg viewBox="0 0 360 260" role="img" aria-label="สัดส่วนพอร์ต">${out}</svg>`;
+  }
+  [...$('ptab').children].forEach(b=>b.onclick=()=>{ptab=b.dataset.v;show()});
   function show(){
     const b=hold(tx),g=hold(extra.gold),gp=gold&&(cur=='USD'?gold:fx&&gold*fx);
     const cash=cur=='THB'?extra.cash.THB+(fx?extra.cash.USD*fx:0):extra.cash.USD+(fx?extra.cash.THB/fx:0);
@@ -745,14 +781,7 @@ function divergences(c,r,w=5){
     const inv=rows.filter(r=>r[4]!==null),cost=inv.reduce((a,r)=>a+r[4],0),pl=inv.reduce((a,r)=>a+(r[3]||0),0)-cost;
     $('tpl').textContent=ok&&cost?`${pl>=0?'+':''}${money(pl)} (${(pl/cost*100).toFixed(2)}%)`:'';
     $('tpl').className=pl>=0?'up':'down';
-    let acc=0;
-    const parts=rows.map(r=>{const a=acc;acc+=total?(r[3]||0)/total*100:0;return `${COL[r[0]]} ${a}% ${acc}%`});
-    $('pbar').style.background=total?`conic-gradient(${parts.join(',')})`:'#8884';
-    $('pbar').dataset.c='สัดส่วน';
-    $('plegend').replaceChildren(...rows.map(r=>{
-      const i=el('span','',`${r[0].startsWith('S:')?r[1]:r[0]==='CASH'?'เงินสด':r[0]==='GOLD'?'ทองคำ':r[0]}`),b=el('b','',total?((r[3]||0)/total*100).toFixed(1)+'%':'–'),row=el('div');
-      i.style.setProperty('--c',COL[r[0]]);row.append(i,b);return row;
-    }));
+    pie(rows);
     $('assets').replaceChildren(...rows.map(([id,name,qty,v,c])=>{
       const row=el('div','line'),l=el('div'),r=el('div');
       const dot=el('span','','● ');dot.style.color=COL[id];
